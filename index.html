@@ -287,10 +287,10 @@ function show(n,start){
   const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);fit();$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}
 }
 // The quiz: one question at a time. A missed question moves to the end, and there its second version (alt) is asked.
-// Miss that one too, and the chapter's quiz starts again. Answers stay in this browser.
-// A: question -> the option picked. late: question -> when it was missed. round: chapter -> how often its quiz started again
-let A=store.get().quiz||{},late=store.get().late||{},round=store.get().round||{},row=[];
-const good=x=>A[x.k]===x.right,fresh=x=>A[x.k]==null,solved=x=>good(x)||!!x.alt&&good(x.alt),missed=x=>!fresh(x)&&!solved(x),save=()=>store.set({quiz:A,late,round});
+// Miss that one too, and it moves to the end again: the two versions take turns until one is right. Answers stay in this browser.
+// A: question -> the option picked. late: question -> when it was last missed. tries: question -> how often it was missed. round: chapter -> how often its quiz was started over
+let A=store.get().quiz||{},late=store.get().late||{},tries=store.get().tries||{},round=store.get().round||{},row=[];
+const good=x=>A[x.k]===x.right,fresh=x=>A[x.k]==null,solved=x=>good(x)||!!x.alt&&good(x.alt),missed=x=>!fresh(x)&&!solved(x),save=()=>store.set({quiz:A,late,tries,round});
 const line=L=>[...L].sort((x,y)=>(late[x.k]||0)-(late[y.k]||0));
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SIGN={ok:['M3 8.6l3.4 3.4L13 4.6','Right'],no:['M4 4l8 8M12 4l-8 8','Wrong']};
@@ -303,36 +303,33 @@ const watch=i=>{go(cur.marks[i][0]+.05);shell.scrollIntoView({behavior:calm()?'a
 const next=()=>{const k=D[D.indexOf(cur)+1];location.hash=`chapter-${k.n}`;show(k.n,0);v.play().catch(()=>{});scrollTo({top:0})};
 function quiz(i,focus){
   const L=cur.quiz,n=cur.n,N=L.length,q=L[i],box=el('div',null,q?'qbody':'end');row=line(L);
-  const without=()=>{const a={...A},l={...late};for(const x of L){delete a[x.k];delete l[x.k];if(x.alt)delete a[x.alt.k]}return[a,l,{...round,[n]:(round[n]||0)+1}]};
+  const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();quiz(0,true)};
   const keys=()=>{const K=$('#qkeys'),was=new Map([...K.children].map(e=>[e.dataset.k,[e.offsetLeft,e.offsetTop]])),r=L.filter(solved).length,m=L.filter(missed).length;
     $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`;
     K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}`);if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));
     if(!calm())for(const e of K.children){const p=was.get(e.dataset.k);if(!p)continue;const x=p[0]-e.offsetLeft,y=p[1]-e.offsetTop;if(!x&&!y)continue;const far=e.dataset.k===q?.k;if(far)e.style.zIndex=1;
       e.animate([{transform:`translate(${x}px,${y}px)`},...far?[{transform:`translate(${x/2}px,${y/2-30}px) scale(1.18)`}]:[],{transform:'none'}],{duration:far?620:420,easing:far?'ease-in-out':'cubic-bezier(.3,1.2,.5,1)'})}};
   if(q){
-    const again=missed(q),z=q.alt&&(again||!good(q)&&good(q.alt))?q.alt:q,O=z.opts.map((_,j)=>j); // z: the version on show. O: the order of its options
-    if(again&&z===q||round[n])do O.sort(()=>Math.random()-.5);while(z.opts.length>1&&O.indexOf(z.right)===z.right);
+    const again=missed(q),m=again?tries[q.k]||1:0,z=q.alt&&(again?m%2:!good(q)&&good(q.alt))?q.alt:q,O=z.opts.map((_,j)=>j); // m: how often it was missed so far. z: the version on show. O: the order of its options
+    if(again&&A[z.k]!=null||round[n])do O.sort(()=>Math.random()-.5);while(z.opts.length>1&&O.indexOf(z.right)===z.right);
     const ask=el('div'),say=el('div'),p=rich(el('p',null,'ask'),z.ask),ans=el('div'),opts=el('div',null,'opts'),sec=cur.marks[q.at][2],from=el('p',null,'from');p.tabIndex=-1;
-    if(sec)from.append(el('span',sec));if(again)from.append(el('b','Second chance'),el('span','Miss this one too, and the quiz starts again.'));
+    if(sec)from.append(el('span',sec));if(again)from.append(el('b',m>1?'Another chance':'Second chance'),el('span','If you miss it, it comes back at the end.'));
     if(sec||again)ask.append(from);ask.append(p);if(z.code)ask.append(paint(z.code));say.setAttribute('role','status');
     let shut=false;const later=(f,ms)=>setTimeout(()=>{if(box.isConnected)f()},ms);
-    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A={...A,[z.k]:j};const ok=j===z.right;let restart;
-      if(!ok&&!again)late={...late,[q.k]:Date.now()};save();
-      if(!ok&&again){let did=false;const w=without();store.set({quiz:w[0],late:w[1],round:w[2]});restart=()=>{if(!did){did=true;[A,late,round]=without();save()}};setTimeout(restart,1100);later(()=>{restart();row=line(L);keys()},1100)}
-      reveal(j,true,restart);
-      if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok&&!again)later(()=>{row=line(L);keys()},700)});
+    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;if(!ok){late[q.k]=Date.now();tries[q.k]=m+1}save();reveal(j,true);
+      if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok)later(()=>{row=line(L);keys()},700)});
       b.append(el('i','ABCD'[at]),rich(el('span'),z.opts[j]));return b});
-    const reveal=(pick,now,restart)=>{shut=true;keys();const ok=pick===z.right;B.forEach((b,at)=>{const j=O[at],k=j===z.right?'ok':j===pick?'no':'';b.className=k||'rest';b.tabIndex=-1;b.setAttribute('aria-disabled','true');if(k)b.firstChild.replaceChildren(sign(k))});
+    const reveal=(pick,now)=>{shut=true;keys();const ok=pick===z.right;B.forEach((b,at)=>{const j=O[at],k=j===z.right?'ok':j===pick?'no':'';b.className=k||'rest';b.tabIndex=-1;b.setAttribute('aria-disabled','true');if(k)b.firstChild.replaceChildren(sign(k))});
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
       w.append(el('b',(ok?'That’s right':'Not quite')+(!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
-      const more=restart?'That was the second chance, so the quiz starts again.':!ok?t===q?'One more question about this, and it has to be right.':'Another question about this comes at the end. It has to be right.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
-      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),btn(restart?'Start again':!t?'See your result':t===q?'Second chance':'Next question','go',()=>{if(restart){restart();quiz(0,true)}else quiz(t?L.indexOf(t):N,true)}));ans.append(g)};
+      const more=!ok?t===q?m?'It’s the only one left, so try it once more.':'One more question about this.':m?'It comes back at the end, until you get it right.':'Another question about this comes at the end.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
+      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g)};
     opts.append(...B);ans.append(opts,say);box.append(ask,ans);if(solved(q))reveal(A[z.k]);else keys();if(focus)setTimeout(()=>p.focus({preventScroll:true}));
   }else{
     const miss=L.filter(x=>late[x.k]),f=N-miss.length,k=D[D.indexOf(cur)+1],g=el('div',null,'qgo');
     const h=el('p',`All ${N} right`,'big');h.tabIndex=-1;h.style.outline='0';box.append(h,el('p',miss.length?`${f||'None'} of them on the first try. These parts of the video explain the ${miss.length>1?'others':'other one'}:`:'Every one of them on the first try.','ask'));
     if(miss.length){const o=el('ol');for(const at of new Set(miss.map(x=>x.at))){const li=el('li'),b=btn(null,'',()=>watch(at));b.append(el('time',clock(cur.marks[at][0])),el('span',cur.marks[at][1]));li.append(b);o.append(li)}box.append(o)}
-    if(k)g.append(btn(`Next: ${k.short}`,'go',next));g.append(btn('Start over','',()=>{[A,late,round]=without();save();quiz(0,true)}));box.append(g);keys();if(focus)setTimeout(()=>h.focus({preventScroll:true}));
+    if(k)g.append(btn(`Next: ${k.short}`,'go',next));g.append(btn('Start over','',over));box.append(g);keys();if(focus)setTimeout(()=>h.focus({preventScroll:true}));
   }
   $('#qbox').replaceChildren(box);
   if(focus){const t=$('#quiz').getBoundingClientRect().top;if(t<0)$('#quiz').scrollIntoView({block:'start'})}

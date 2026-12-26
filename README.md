@@ -5,7 +5,7 @@
 A companion to [The Rust Programming Language, Brown University edition](https://rust-book.cs.brown.edu), for people who know another language and want to read and write Rust. All 21 chapters are explained out loud while the page draws the pictures, and each one ends with a quiz. It takes 2 hours and 42 minutes in all.
 
 - The page draws the pictures itself, so they fit any screen. On a phone, each one gets a layout of its own, with larger text.
-- There are 336 questions, some of them tricky. A question that you miss comes back in a second version. Your answers stay in your browser.
+- There are 336 questions, some of them tricky. A question that you miss comes back at the end in a second version, and the two take turns until you get one right. Your answers stay in your browser.
 - Many examples come from [boq](https://github.com/zulip/boq), Zulip's event server in Rust, as of 24 December 2026.
 
 This is an unofficial companion. The pictures, the spoken words and the questions were written with Claude, and the voice is computer-made. The Rust examples were checked with the compiler, but mistakes are still possible.

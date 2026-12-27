@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which way skips Google’s question?</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#2C39C9;color:#fff;font:17px/1.5 system-ui,-apple-system,sans-serif}
+main{display:grid;gap:18px;width:min(100%,560px)}
+h1{margin:0;font-size:clamp(23px,4vw,32px);line-height:1.15}
+p{margin:0}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+a{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;min-height:52px;padding:8px 16px 8px 8px;border-radius:12px;background:#12133A;color:#fff;font-weight:600;line-height:1.25;text-decoration:none}
+a:visited{background:#12133A}
+b{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#FFC933;color:#12133A;font-size:19px}
+img{display:block;width:min(100%,250px);height:auto;margin:auto;border-radius:14px;box-shadow:0 14px 34px rgba(8,8,30,.45)}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Which of these answers right away?</h1>
+<p>Each one opens Google in a new tab with the code from the picture below, as text. Does an answer come without the wait and without Google asking if it may go on?</p>
+<ol>
+<li><a href="https://www.google.com/search?udm=50&amp;q=I'm+new+to+Rust.+Explain+this+Rust+code+in+detail%2C+line+by+line.+It's+from+a+video+about+chapter+10+of+The+Rust+Book%2C+the+part+%22Where+does+the+result+come+from%3F%22.%0A%0Afn+longest%3C'a%3E(x%3A+%26'a+str%2C+y%3A+%26'a+str)+-%3E+%26'a+str+%7B%0A++++if+x.len()+%3E+y.len()+%7B+x+%7D+else+%7B+y+%7D%0A%7D" target="_blank" rel="noopener"><b>A</b>AI Mode, and Google is told which page it comes from</a></li>
+<li><a href="https://www.google.com/ai?q=I'm+new+to+Rust.+Explain+this+Rust+code+in+detail%2C+line+by+line.+It's+from+a+video+about+chapter+10+of+The+Rust+Book%2C+the+part+%22Where+does+the+result+come+from%3F%22.%0A%0Afn+longest%3C'a%3E(x%3A+%26'a+str%2C+y%3A+%26'a+str)+-%3E+%26'a+str+%7B%0A++++if+x.len()+%3E+y.len()+%7B+x+%7D+else+%7B+y+%7D%0A%7D" target="_blank" rel="noopener noreferrer"><b>B</b>AI Mode, by Google’s short address</a></li>
+<li><a href="https://www.google.com/search?q=I'm+new+to+Rust.+Explain+this+Rust+code+in+detail%2C+line+by+line.+It's+from+a+video+about+chapter+10+of+The+Rust+Book%2C+the+part+%22Where+does+the+result+come+from%3F%22.%0A%0Afn+longest%3C'a%3E(x%3A+%26'a+str%2C+y%3A+%26'a+str)+-%3E+%26'a+str+%7B%0A++++if+x.len()+%3E+y.len()+%7B+x+%7D+else+%7B+y+%7D%0A%7D" target="_blank" rel="noopener noreferrer"><b>C</b>The normal Google Search</a></li>
+</ol>
+<img src="shots/ch10/35396ead.webp" width="819" height="1024" alt="The function longest with lifetimes, from the video of chapter 10">
+</main>
+</body>
+</html>

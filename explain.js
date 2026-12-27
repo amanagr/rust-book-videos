@@ -72,5 +72,7 @@ const EXPLAIN = h => {
   });
   // a program to predict, after the prediction. k: what really happens
   const run = (c, x, k) => ({ code: k === 'compile' ? '' : x.code, lab: true, ask: some([`This program is from an exercise about ${from(c)}, where I had to predict what happens${x.tests ? ' when I run cargo test' : ''}. ${me}`, fence(x.code), [k === 'prints' ? block('It prints:', x.out || 'nothing') : k === 'compile' ? block('It doesn\'t compile. The compiler says:', x.text) : k === 'panic' ? block('It compiles, but it panics:', x.text) : block('The tests say:', x.out)], 'Explain in detail, line by line, what the program does and why this happens.']) });
-  return { pair, scene, quiz, fix, run };
+  // an error from the collection. code: a small program that has it
+  const error = (x, code) => ({ code: code || '', ask: some([`I met this error of the Rust compiler${x.says ? '' : `: "${plain(x.name)}"`}. ${me}`, (x.says || /^E\d/.test(x.id)) && fence(`error${/^E\d/.test(x.id) ? `[${x.id}]` : ''}${x.says ? ': ' + x.says : ''}`, ''), [code && `A small program that has it:\n\n${fence(code)}`], 'Explain to me in detail what this error means, why Rust has this rule, how programs usually run into it, and the ways to repair it, each with a small example.']) });
+  return { pair, scene, quiz, fix, run, error };
 };

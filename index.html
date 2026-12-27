@@ -238,7 +238,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <div id="page"><div class="wrap">
 <header>
 <h1>The Rust Book in twenty-one videos</h1>
-<p id="intro">Chapters 1 to 21, Brown University edition, explained out loud, with examples from Zulip’s Rust server. Below each video are a quiz and small programs to fix or predict.</p>
+<p id="intro">Chapters 1 to 21, Brown University edition, explained out loud, with examples from Zulip’s Rust server. Below each video are a quiz, code to fix or predict, and <a href="#errors">the errors you’ve met</a>.</p>
 </header>
 <nav aria-label="Chapters"></nav>
 <main>
@@ -278,6 +278,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <section><h3>What to remember</h3><ol id="recap"></ol></section>
 <section id="book"><h3>Read it in the book</h3><div></div></section>
 </div>
+<section id="errors" aria-labelledby="eh" hidden><div class="qtop"><h3 id="eh">Errors you’ve met</h3><p class="sum"></p></div><p class="lead"></p><div class="box"></div></section>
 <details><summary>Everything the voice says</summary>
 <input id="find" type="search" placeholder="Search this chapter" aria-label="Search this chapter" autocomplete="off">
 <div id="text"></div></details>
@@ -286,6 +287,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <script src="stage.js"></script>
 <script src="upright.js"></script>
 <script src="explain.js"></script>
+<script src="errors.js"></script>
 <script src="lab.js"></script>
 <script src="review.js"></script>
 <script>
@@ -295,7 +297,7 @@ const $=s=>document.querySelector(s),v=$('video');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const store={get:()=>{try{return JSON.parse(localStorage.getItem('rust-book-videos'))||{}}catch{return{}}},set:o=>{try{localStorage.setItem('rust-book-videos',JSON.stringify({...store.get(),...o}))}catch{}}};
-let D=[],cur=null,want=0,soon=false,spans=[],said=0;
+let D=[],cur=null,want=0,soon=false,spans=[],said=0,parts=null; // parts: a promise that the programs of the chapter are on the page
 const track=v.addTextTrack('captions','English','en');track.mode='hidden';
 // v is a small film: the voice, with an empty picture. With a film, a phone keeps its screen on. The picture itself is drawn over it
 const shell=$('.screen'),film=$('#film'),view=$('#view'),pos=$('#pos');
@@ -321,7 +323,7 @@ function show(n,start){
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
   spans=[];$('#find').value='';$('#text').replaceChildren(...c.marks.map(([t,name],i)=>{const s=el('section'),p=el('p');s.append(el('h4',i?name:'Start'),p);for(const l of c.lines)if(l[3]===i){const x=el('span',l[2]);x.onclick=()=>go(l[0]);spans.push([l,x]);p.append(x,' ')}return s}));
-  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);fit();$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}lab.show(c);
+  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);fit();$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}parts=lab.show(c);
 }
 // The quiz: one question at a time. A missed question moves to the end, and there its second version (alt) is asked.
 // Miss that one too, and it moves to the end again: the two versions take turns until one is right. Answers stay in this browser.
@@ -410,11 +412,13 @@ const explain=EXPLAIN({el,btn,paint,calm,draws:code=>{const k=LAB_KEY(code);for(
 const talk=explain.pair('Explain this code',()=>{v.pause();try{if(list)paint_()}catch{}const s=on&&list?.[on.i],u=s?moment()-s.a:0,P=s?EXPLAIN_AT(on.X.items,u):[],e=s?on.X.items.filter(x=>x.kind==='err'&&u>=x.a&&u<x.b).map(x=>x.lines.join('\n')).join('\n\n'):'';
   return P.length?explain.scene(cur,on.i?cur.marks[on.i][1]:'',P,e):{none:shell.classList.contains('plain')?'This chapter plays as a finished film here, and the page can’t read the code in it.':'There’s no code in this part of the video. Stop it where you see some, and press this button again.'}});
 $('#next').before(talk.b);$('.under').after(talk.box);v.addEventListener('play',talk.close);v.addEventListener('seeked',()=>{if(!talk.box.hidden)talk.open(true)});
-const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,explain,first:good,missed:q=>late[q.k],chapters:()=>D,watch:(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}});
-const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,explain,cur:()=>cur});
+const visit=(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}; // a part of any chapter
+const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,explain,first:good,missed:q=>late[q.k],chapters:()=>D,watch:visit});
+const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,visit,chapters:()=>D,lab:()=>lab});
+const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,explain,errors,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
-  seekbar(t);if($('details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
+  seekbar(t);if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
   if(Math.abs(t-said)>4){said=t;store.set({last:cur.n,at:{...store.get().at,[cur.n]:Math.floor(t)}})}};
 async function whole(c){ // the server can't jump inside this file: load all of it, then jump
   if(c.busy)return;c.busy=true;const wait=$('#wait');wait.hidden=false;try{const r=await fetch(source(c));if(!r.ok)throw 0;const size=+r.headers.get('content-length')||0,parts=[];let n=0;for(const rd=r.body.getReader();;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(c!==cur)return;wait.textContent=`Loading ${Math.round(n/1e6)}${size?` of ${Math.round(size/1e6)}`:''} MB`}
@@ -492,7 +496,8 @@ for(const e of['play','playing','pause','seeking','seeked','loadedmetadata','end
 v.addEventListener('waiting',()=>shell.setAttribute('data-busy',''));for(const e of['playing','pause','seeked','canplay','emptied','error'])v.addEventListener(e,()=>shell.removeAttribute('data-busy'));
 addEventListener('resize',place);
 v.addEventListener('webkitbeginfullscreen',()=>{if(cur?.src&&!shell.classList.contains('plain'))film_(cur)}); // where a phone plays films only in its own player, that player gets the finished film
-const route=()=>{if(location.hash==='#review'){show(store.get().last??D[0].n);if(!cur)show(D[0].n);return review.early()}const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
+const route=()=>{if(['#review','#errors'].includes(location.hash)){if(!cur)show(store.get().last??D[0].n);if(!cur)show(D[0].n);return location.hash==='#review'?review.early():Promise.all([errors.ready,parts]).then(()=>errors.show())}
+  const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
   show(m?+m[1]:store.get().last??D[0].n);if(m?.[2]&&cur&&was===cur)lab.show(cur);if(m&&!cur)show(D[0].n)};
 const ro=new ResizeObserver(place);ro.observe(film);ro.observe(shell.parentNode);
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;const s=store.get();for(const c of D)for(const q of c.quiz||[])if(missed(q)&&!late[q.k])late[q.k]=1;if(s.speed)$('#speed').value=s.speed;if(s.cc)caps(true);

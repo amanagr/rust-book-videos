@@ -1,4 +1,4 @@
-/* lab.css : the parts of the page where people work with code (lab.js) */
+/* lab.css : the parts of the page where people work with code (lab.js), and the collection of errors (errors.js) */
 #fix,#run{grid-column:1/-1;margin-top:34px;scroll-margin-top:16px}
 #fix[hidden],#run[hidden]{display:none}
 .fbody{display:grid;gap:20px 28px;align-items:start}
@@ -84,7 +84,51 @@
 .btn+.btn,.out>button{justify-self:start;background:rgba(255,255,255,.14);color:#fff}
 .qgo [aria-disabled]{opacity:.75}
 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* the collection of errors (errors.js) */
+#errors{margin-top:44px;scroll-margin-top:16px}
+#errors[hidden],.e-new[hidden],.e-body[hidden]{display:none}
+#errors .qtop{margin-bottom:10px}
+.lead{max-width:78ch}
+.e-all{display:flex;flex-wrap:wrap;gap:28px 48px;margin-top:28px}
+.e-full{flex:1 0 100%} /* groups without any errors stand side by side */
+.e-fam h4{margin:0 0 12px;font-size:17px;color:var(--lamp)}
+.e-cap{flex:none;padding:4px 10px 5px;border-radius:9px;background:var(--key);color:var(--ink);box-shadow:0 4px 0 #a17c12;font:500 15px/1.35 Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:nowrap}
+.e-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:16px 14px}
+.e-card{margin:0;padding:0;border-radius:14px;box-shadow:0 5px 0 rgba(7,7,28,.55);scroll-margin:16px}
+.e-card summary{display:flex;align-items:center;gap:13px;min-height:62px;padding:8px 18px 11px 13px;border-radius:14px;font-size:16.5px;line-height:1.3;list-style:none}
+.e-card summary::-webkit-details-marker{display:none}
+.e-card summary span{flex:1}
+.e-card summary i{font-style:normal;color:var(--lamp)}
+.e-card summary::after{content:'';flex:none;width:9px;height:9px;margin:-5px 0 0 1px;border:solid #98A6FF;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.e-card[open] summary::after{margin-top:5px;transform:rotate(-135deg)}
+.e-card[open]{grid-column:1/-1}
+.e-card[open] summary{font-size:19px}
+.e-card .e-body{padding:2px 18px 20px}
+.e-card button{background:rgba(255,255,255,.14)}
+.e-body{display:grid;gap:10px}
+.e-text{display:contents} /* in one column, the example comes before the buttons */
+.e-text .qgo,.e-text .sites{order:1}
+.e-text .qgo{align-items:center;margin-top:8px}
+.e-code{display:grid;gap:11px;margin-top:4px}
+.e-code .code{border-radius:14px;background:#07071C;box-shadow:none}
+.e-in a,.e-more{font-weight:600}
+.e-wait{display:flex;flex-wrap:wrap;gap:10px}
+.e-list+.e-wait{margin-top:18px}
+.e-wait a{display:grid;place-items:center;width:44px;height:44px;border:2px dashed rgba(255,255,255,.6);border-radius:11px;font-size:17px;font-weight:600;text-decoration:none}
+.e-wait a:hover{border:2px solid var(--key);color:var(--key)}
+/* in the exercises: what's new in it, and what somebody knows already */
+.e-new{display:grid;gap:12px}
+.e-new>p:not(.tag){display:flex;align-items:center;gap:13px}
+.e-new>p span{flex:1}
+.e-new button{flex:none}
+.e-new:not(.e-old) .e-cap{animation:e-in .5s .15s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes e-in{0%{transform:scale(.2) rotate(-25deg);opacity:0}}
+.out .e-body{padding:2px 0 4px}
+.out .e-code .code{background:var(--ink)}
 @media(max-width:1100px){.ed,.code{--row:23px;font-size:14.5px}}
+@media(min-width:1001px){.e-card .e-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 32px;align-items:start}.e-card .e-text{display:grid;gap:8px}.e-card .e-code{margin:0}}
+@media(max-width:1000px){.e-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#errors .qtop{grid-template-columns:minmax(0,1fr);gap:4px}.e-list{grid-template-columns:minmax(0,1fr);gap:14px}.e-card[open] summary{font-size:17.5px}.e-card .e-body{padding:2px 14px 18px}.e-new>p:not(.tag){flex-wrap:wrap}.e-new>p span{flex:1 1 60%}}
 @media(max-width:900px){#fix,#run{order:1}.fbody,.ftop{grid-template-columns:minmax(0,1fr)}.ftask .ask{font-size:19px}.fbody{gap:16px}.out{padding:16px 15px 18px}.said{font-size:12.5px;max-height:none}}
 .wide #fix,.wide #run{order:1}
 @media(pointer:coarse){
@@ -93,4 +137,4 @@
 .pad{display:flex;gap:8px;margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pad button{flex:none;min-width:44px;height:46px;padding:0 12px;border-radius:11px;font:18px/1 Mono,ui-monospace,Menlo,monospace;box-shadow:0 4px 0 rgba(7,7,28,.55);touch-action:pan-x;-webkit-tap-highlight-color:transparent}
 }
-@media(prefers-reduced-motion:reduce){.out.wait::before{animation:none;width:100%}}
+@media(prefers-reduced-motion:reduce){.out.wait::before{animation:none;width:100%}.e-new .e-cap{animation:none!important}}

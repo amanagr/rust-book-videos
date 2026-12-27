@@ -202,7 +202,7 @@ const LAB = h => {
     const verdict = r => {
       anchors = [];
       const T = x.tests ? r.out && print('The tests', r.out) : r.out?.trim() && print('It printed', r.out);
-      if (r.kind === 'compile') { ed.mark(errorLines(r.text)); const n = errorLines(r.text).length; return show('no', title(r.first ? 'It doesn’t compile. The compiler says:' : 'It doesn’t compile yet. The compiler says:'), said(r.text, jump), via(r)) }
+      if (r.kind === 'compile') { ed.mark(errorLines(r.text)); const n = errorLines(r.text).length; return show('no', title(r.first ? 'It doesn’t compile. The compiler says:' : 'It doesn’t compile yet. The compiler says:'), said(r.text, jump), h.errors.known(r.text, x.k), via(r)) }
       ed.mark([]);
       if (r.kind === 'panic') { const m = /src\/\w+\.rs:(\d+):/.exec(r.text); if (m) ed.mark([+m[1]]); return show('no', title('It compiles, but it panics:'), said(r.text, jump), T, warned(r), via(r)) }
       if (r.kind === 'other') return show('no', title(r.first ? 'It compiles and runs, but the output is wrong.' : 'It runs, but it should print something else.'), print('It printed', r.out), r.text && print('And to standard error', r.text), warned(r), via(r));
@@ -217,12 +217,12 @@ const LAB = h => {
     const nudge = () => x.not && new RegExp(x.not[0]).test(ed.code.replace(/(?<!\/)\/\/(?![/!]).*$/gm, '')) && x.not[1];
     const win = r => {
       const no = nudge(); if (no && r.kind === 'right') { return show('maybe', title('It works. But look at the task again.'), rich(el('p'), no), print('It printed', r.out), via(r)) }
-      const news = !is(x); if (news) stamp(x.k); keys(); label(); ed.mark([]);
+      const news = !is(x), gained = r.kind === 'saved' ? null : h.errors.gain('fix', x.k, () => { if (news) stamp(x.k) }); keys(); label(); ed.mark([]);
       const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !is(y)), go2 = el('div', null, 'qgo'), more = el('details'), ways = x.ways || [];
       more.append(el('summary', 'A solution to compare with'), solution()); if (ways.length) { const u = el('ul'); u.append(...ways.map(w => rich(el('li'), w))); more.append(el('p', ways.length > 1 ? 'These work, too:' : 'This works, too:', 'tag'), u) }
       if (next) go2.append(btn('Next exercise', 'go', () => fix(L.indexOf(next), true)));
-      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), r.text ? print('And to standard error', r.text) : null, rich(el('p', null, 'whyfix'), x.why), warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), next ? go2 : null);
-      if (news && L.every(is) && r.kind !== 'saved') { const b = run.getBoundingClientRect(); later(() => h.win(b.left + b.width / 2, b.top + b.height / 2, `All ${N} fixed!`, 'Every program of this chapter runs.'), 700) }
+      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), r.text ? print('And to standard error', r.text) : null, rich(el('p', null, 'whyfix'), x.why), gained, warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), next ? go2 : null);
+      if (news && L.every(is)) gained.full.then(full => { const b = run.getBoundingClientRect(); if (!full) later(() => h.win(b.left + b.width / 2, b.top + b.height / 2, `All ${N} fixed!`, 'Every program of this chapter runs.'), 700) });
     };
     const first = () => { last = null; verdict({ ...x.first, first: 1 }) };
     async function go() {
@@ -235,7 +235,8 @@ const LAB = h => {
         if (r.late) { const k = await recorded(c, x, code).catch(() => r); if (k.kind === 'slow') r = { ...k, recorded: 0 }; else if (k.kind !== 'unknown') r = k } // too slow today, or does it never end?
       } catch { try { r = PLAY ? await recorded(c, x, code) : { kind: 'unknown', n: 0 }; if (PLAY && r.kind === 'unknown') r = { kind: 'silent' } } catch { r = { kind: PLAY ? 'silent' : 'unknown', n: 0 } } }
       busy = false; run.textContent = PLAY ? 'Run' : 'Check'; run.removeAttribute('aria-disabled'); out.removeAttribute('aria-busy'); out.classList.remove('wait');
-      if (r.kind === 'right' && !box.isConnected) { if (!nudge()) stamp(x.k); if (lab?.c === c) fixKeys?.(); return }
+      if (r.kind === 'compile') h.errors.seen(x.k, r.text);
+      if (r.kind === 'right' && !box.isConnected) { if (!nudge()) h.errors.gain('fix', x.k, () => { if (!is(x)) stamp(x.k) }); if (lab?.c === c) fixKeys?.(); return }
       if (!box.isConnected) return; if (r.kind !== 'silent') last = { code, r };
       verdict(r); if (ed.code !== code) out.classList.add('old'); live.textContent = out.querySelector('.verdict')?.textContent || ''; near();
     }
@@ -290,11 +291,11 @@ const LAB = h => {
       };
       all.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], j = open.indexOf(e.target); if (!d || j < 0) return; e.preventDefault(); e.stopPropagation(); const b = open[(j + d + open.length) % open.length]; pick(b.dataset.say, true); b.focus() };
       code.onclick = e => { const e1 = e.target.closest('.row'); if (!e1 || !code.classList.contains('lines') || !getSelection().isCollapsed) return; no.value = e1.dataset.n; mark(+e1.dataset.n) };
-      const run = () => { const m = missing(); if (m) { say.textContent = m; say.className = 'first'; return } keep(x.k, { say: g.say, ...(g.say === 'prints' && { text: g.text }), ...(g.line && { line: g.line }), at: Date.now() }); reveal(true) };
+      const run = () => { const m = missing(); if (m) { say.textContent = m; say.className = 'first'; return } reveal(h.errors.gain('run', x.k, () => keep(x.k, { say: g.say, ...(g.say === 'prints' && { text: g.text }), ...(g.line && { line: g.line }), at: Date.now() }))) };
       all.append(...open); more.hidden = true; pick(null, true); tools.append(go, watch); right.replaceChildren(all, tools, say); keys();
     };
 
-    // after: what you said, and what Rust says
+    // after: what you said, and what Rust says. now: the prediction was made just now, and this is what it brings into the collection of errors
     const reveal = now => {
       const g = said_(x), v = judge(x, g), out = el('div', null, 'out ' + (v === 'no' ? 'no' : 'yes')), title = el('p', null, 'verdict'), tools = el('div', null, 'qgo'), them = `line ${x.line}`;
       const text = k === 'prints' ? v === 'ok' ? 'Right, that’s what it prints.' : { compile: 'It does compile, and it runs.', panic: 'It doesn’t panic. It runs to the end.', prints: 'Not quite. It prints something else.' }[g.say]
@@ -307,7 +308,7 @@ const LAB = h => {
       if (k === 'prints' && g.say === 'prints' && v === 'no') { const two = el('div', null, 'two'); two.append(show('You said', g.text), show('It prints', x.out)); out.append(two) } else if (k === 'prints') out.append(show('It prints', x.out));
       if (x.kind === 'exit') out.append(el('p', `And it ends with the exit code ${x.code_ ?? 1}.`));
       if (k === 'compile' || k === 'panic') out.append(said(x.text)); if (k === 'panic' && x.out?.trim()) out.append(show('Before that, it printed', x.out)); if (x.tests && k !== 'compile') out.append(show('The tests', x.out));
-      out.append(rich(el('p', null, 'whyfix'), x.why));
+      out.append(rich(el('p', null, 'whyfix'), x.why)); if (now) out.append(now); if (k === 'compile' && v === 'no') out.append(h.errors.known(x.text, x.k));
       code.classList.remove('lines'); code.onclick = null; for (const e of code.children) { const n = +e.dataset.n, bad = k === 'compile' && x.lines.includes(n) || k === 'panic' && n === x.line || k === 'fails' && x.lines.includes(n); e.classList.toggle('bad', bad); e.classList.toggle('pick', !bad && n === g.line) }
       const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !said_(y)), missed = L.filter(y => state(y) === 'no');
       if (next) tools.append(btn('Next program', 'go', () => predict(L.indexOf(next), true)));
@@ -335,5 +336,5 @@ const LAB = h => {
   }
   // the address #chapter-4/fix-2/CODE opens an exercise with that code in the editor
   const open = (kind, n, code) => { let s; try { s = code ? un64(code) : undefined } catch { } want = { kind, i: n - 1, code: s } };
-  return { show, open };
+  return { show, open, listing, changed, said };
 };

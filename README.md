@@ -8,6 +8,7 @@ A companion to [The Rust Programming Language, Brown University edition](https:/
 - The quizzes have 424 questions. Many of them are tricky, and the last ones of each chapter are very advanced. A question that you miss comes back at the end in a second version, and the two take turns until you get one right.
 - **Fix the code**: 107 broken programs to repair, right on the page. Run sends your code to the [Rust Playground](https://play.rust-lang.org), and you see what the compiler says.
 - **Predict, then run**: 90 programs. Say whether one compiles, or what it prints, before you see the answer.
+- **Errors you've met**: a collection that fills up as you fix programs. It says in plain words what each error of the compiler means and what helps, with a small example. When one of them comes up again in another program, the page reminds you of it.
 - **Review**: some days later, a few of the questions that you got right come back above the video, so that you don't forget them. To try that right away, open the course with [`#review`](https://amanagr.github.io/rust-book-videos/#review) at the end of the address.
 - **Explain this code**: a button below the video, and at each question and program, opens the code in another website that explains it. Claude and ChatGPT get the code together with a question about it, [RustViz](https://github.com/rustviz/rustviz) draws who owns and who borrows each value, and the Rust Playground runs it.
 - Your answers and your code are kept in your browser. There are no accounts.
@@ -25,6 +26,7 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `data.json`: the parts, captions, links and questions.
 - `lab.js`, `lab.css`: the programs to fix, with their editor, and the programs to predict. `lab/chNN.json` holds the programs, and `lab/chNN.known.json` what the compiler says about their likely versions, for when the Playground doesn't answer.
 - `review.js`: brings questions back some days later.
+- `errors.js`, `errors.json`: the collection of the compiler's errors, and the words and examples in it.
 - `explain.js`: the links to websites that explain a piece of code, and the questions that go with them.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.
 

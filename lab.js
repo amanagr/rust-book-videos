@@ -39,7 +39,7 @@ const LAB = h => {
     put(code.slice(at));
     return L.map((r, i) => { const e = el('span', null, 'row' + (mark.has(i + 1) ? ' ' + cls : '')); e.dataset.n = i + 1; e.append(...r, '\n'); return e });
   };
-  const listing = (code, mark, cls) => { const p = el('pre', null, 'code'); p.append(...rows(code, mark, cls)); return p };
+  const listing = (code, mark, cls) => { const p = el('pre', null, 'code calm'); p.append(...rows(code, mark, cls)); for (const e of p.children) { e.style.setProperty('--h', /^ */.exec(e.textContent)[0].length + 2 + 'ch'); for (const t of [...e.childNodes]) if (t.nodeType === 3 && t.data.includes('->')) t.replaceWith(...t.data.split(/(->)/).map(s => s === '->' ? el('span', s, 'nb') : s)) } return p }; // the rest of a long line goes below its own beginning
   // the lines of b that aren't in a, for showing what a solution changed
   const changed = (a, b) => {
     const A = a.split('\n'), B = b.split('\n'), T = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
@@ -157,7 +157,7 @@ const LAB = h => {
     box.querySelector('.keys').replaceChildren(...L.map((x, j) => { const li = el('li'), k = done(x), b = btn(j + 1, k || '', () => open(j)); b.setAttribute('aria-label', `${name} ${j + 1}`); if (j === i) b.setAttribute('aria-current', 'true'); if (k) b.append(sign(k)); li.append(b); return li }));
   };
   const top = box => { if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' }) };
-  const section = c => i => { const s = c.marks[i][2]; const p = el('p', null, 'from'); if (s) p.append(el('span', s)); return p };
+  const section = c => (i, hard) => { const s = c.marks[i][2]; const p = el('p', null, 'from'); if (s) p.append(el('span', s)); if (hard) p.append(el('b', 'Very advanced', 'hard')); return p };
 
   // ---------- Fix the code
   const FIX = document.querySelector('#fix');
@@ -170,7 +170,7 @@ const LAB = h => {
     const { c, data } = lab, L = data.fix, x = L[i], N = L.length, box = el('div', null, 'fbody'), is = y => !!fixed()[y.k];
     const keys = () => { const n = L.filter(is).length; head(FIX, L, i, j => fix(j, true), y => is(y) && 'ok', 'Exercise', n === N ? `All ${N} fixed` : n ? `${n} of ${N} fixed` : N > 1 ? `${N} programs to repair` : 'A program to repair') };
     // the task, and what the finished program prints
-    const ask = el('div', null, 'ftask'), p = rich(el('p', null, 'ask'), x.task); p.tabIndex = -1; ask.append(section(c)(x.at), p);
+    const ask = el('div', null, 'ftask'), p = rich(el('p', null, 'ask'), x.task); p.tabIndex = -1; ask.append(section(c)(x.at, x.hard), p);
     const should = el('div', null, 'should'); should.append(el('p', x.tests ? 'It’s fixed when' : 'It should print', 'tag')); if (x.tests) should.append(rich(el('p'), x.want)); else should.append(el('pre', x.want));
     const out = el('div', null, 'out'); out.setAttribute('role', 'region'); out.setAttribute('aria-label', 'Result');
     let busy = false, last = null, shown = 0, seen = false;
@@ -244,14 +244,88 @@ const LAB = h => {
   }
   let fixKeys = null;
 
+  // ---------- Predict, then run: say what a program does, and then see what Rust says. What it says was recorded by lab.mjs
+  const RUN = document.querySelector('#run');
+  const guesses = () => store.get().guess || {}, keep = (k, g) => { const o = { ...guesses() }; if (g) o[k] = g; else delete o[k]; store.set({ guess: o }) };
+  // spaces, line breaks, quotes and capitals don't count in what somebody types
+  const loose = s => s.normalize('NFKC').replace(/["'`“”‘’„«»]/g, '').replace(/\s+/g, ' ').replace(/ ?([,;:(){}[\]<>|=]) ?/g, '$1').trim().toLowerCase();
+  const really = x => x.kind === 'exit' ? 'prints' : x.kind;
+  // ok: right. half: right, but it's another line. no: something else happens
+  const judge = (x, g) => { const k = really(x); if (g.say !== k) return 'no'; if (k === 'prints') return loose(g.text) === loose(x.out) ? 'ok' : 'no'; return (k === 'compile' || k === 'fails' && x.n > 1) && !x.lines.includes(g.line) ? 'half' : 'ok' };
+
+  function predict(i, focus) {
+    const { c, data } = lab, L = data.run, x = L[i], N = L.length, k = really(x), many = x.n > 1, box = el('div', null, 'fbody'), said_ = y => guesses()[y.k], state = y => said_(y) && (judge(y, said_(y)) === 'no' ? 'no' : 'ok');
+    const keys = () => { const n = L.filter(y => state(y) === 'ok').length, m = L.filter(said_).length; head(RUN, L, i, j => predict(j, true), state, 'Program', m ? n === N ? `All ${N} predicted right` : `${n} of ${N} predicted right` : N > 1 ? `${N} programs to predict` : 'A program to predict') };
+    const p = rich(el('p', null, 'ask'), x.tests ? 'What happens when you run `cargo test`?' : 'What happens when you run this?'); p.tabIndex = -1;
+    const left = el('div', null, 'fleft'), right = el('div', null, 'fright'), ask = el('div', null, 'ftask'); ask.append(section(c)(x.at, x.hard), p);
+    const code = listing(x.code), row = n => code.children[n - 1], watch = btn(`Watch this part, ${clock(c.marks[x.at][0])}`, '', () => h.watch(x.at)); left.append(code);
+    const g = { say: null, text: '', line: null }, tap = touch.matches ? 'Tap' : 'Click';
+
+    // before: the choices, and what belongs to the chosen one
+    const choose = () => {
+      const all = el('div', null, 'pick'), more = el('div', null, 'more'), say = el('p', null, 'live'), go = btn('Run it', 'go', () => run()), tools = el('div', null, 'qgo');
+      all.setAttribute('role', 'radiogroup'); all.setAttribute('aria-label', 'Your prediction'); say.setAttribute('role', 'status');
+      const T = el('textarea'); T.rows = Math.min(6, 2); T.spellcheck = false; T.setAttribute('aria-label', 'What it prints'); for (const a of ['autocomplete', 'autocorrect', 'autocapitalize']) T.setAttribute(a, 'off');
+      T.oninput = () => { g.text = T.value; T.style.height = 'auto'; T.style.height = T.scrollHeight + 'px'; ready() }; T.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run() } };
+      const lines = x.code.split('\n').length, no = el('input'); no.inputMode = 'numeric'; no.autocomplete = 'off'; no.maxLength = 3; no.setAttribute('aria-label', 'Number of the line');
+      const mark = n => { g.line = n >= 1 && n <= lines ? n : null; for (const e of code.children) e.classList.toggle('pick', +e.dataset.n === g.line); ready() };
+      no.oninput = () => mark(+no.value.replace(/\D/g, '') || null); no.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); run() } };
+      const needs = () => g.say === 'compile' || g.say === 'fails' && many, missing = () => !g.say ? 'Choose what you think first.' : g.say === 'prints' && !g.text.trim() ? 'Type what it prints first.' : needs() && !g.line ? g.say === 'fails' ? `${tap} the test that fails first.` : `${tap} the line first.` : '';
+      const ready = () => { const m = missing(); if (m) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled'); if (!m) say.textContent = '' };
+      const open = [['prints', 'It prints …'], ['passes', many ? 'All tests pass' : 'The test passes'], ['fails', many ? 'One of the tests fails' : 'The test fails'], ['compile', 'It doesn’t compile'], ['panic', 'It compiles, but it panics']].filter(([y]) => x.tests ? ['passes', 'fails', 'compile'].includes(y) : ['prints', 'compile', 'panic'].includes(y)).map(([y, t]) => {
+        const b = btn(null, '', () => pick(y)); b.append(el('i'), el('span', t)); b.setAttribute('role', 'radio'); b.dataset.say = y; return b;
+      });
+      const pick = (y, quiet) => {
+        g.say = y; for (const b of open) { const on = b.dataset.say === y; b.setAttribute('aria-checked', on); b.tabIndex = on || !y && b === open[0] ? 0 : -1; if (on) b.after(more) }
+        code.classList.toggle('lines', needs()); if (!needs()) mark(null), no.value = '';
+        more.replaceChildren(); more.hidden = true;
+        if (y === 'prints') { more.hidden = false; more.append(rich(el('p'), 'Type all of it. Quotes and spaces don’t matter.'), T); if (!quiet) T.focus() }
+        else if (needs()) { more.hidden = false; const q = el('p', y === 'fails' ? `Which one? ${tap} it in the code, or type the number of its line: ` : `Which line does the compiler point at? ${tap} it in the code, or type its number: `); q.append(no); more.append(q); if (!quiet && innerWidth <= 900) code.scrollIntoView({ block: 'nearest', behavior: h.calm() ? 'auto' : 'smooth' }) }
+        ready();
+      };
+      all.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], j = open.indexOf(e.target); if (!d || j < 0) return; e.preventDefault(); e.stopPropagation(); const b = open[(j + d + open.length) % open.length]; pick(b.dataset.say, true); b.focus() };
+      code.onclick = e => { const e1 = e.target.closest('.row'); if (!e1 || !code.classList.contains('lines') || !getSelection().isCollapsed) return; no.value = e1.dataset.n; mark(+e1.dataset.n) };
+      const run = () => { const m = missing(); if (m) { say.textContent = m; say.className = 'first'; return } keep(x.k, { say: g.say, ...(g.say === 'prints' && { text: g.text }), ...(g.line && { line: g.line }), at: Date.now() }); reveal(true) };
+      all.append(...open); more.hidden = true; pick(null, true); tools.append(go, watch); right.replaceChildren(all, tools, say); keys();
+    };
+
+    // after: what you said, and what Rust says
+    const reveal = now => {
+      const g = said_(x), v = judge(x, g), out = el('div', null, 'out ' + (v === 'no' ? 'no' : 'yes')), title = el('p', null, 'verdict'), tools = el('div', null, 'qgo'), them = `line ${x.line}`;
+      const text = k === 'prints' ? v === 'ok' ? 'Right, that’s what it prints.' : { compile: 'It does compile, and it runs.', panic: 'It doesn’t panic. It runs to the end.', prints: 'Not quite. It prints something else.' }[g.say]
+        : k === 'compile' ? v === 'ok' ? 'Right, it doesn’t compile. The compiler says:' : v === 'half' ? `Right, it doesn’t compile. But the compiler points at ${them}, and not at line ${g.line}:` : g.say === 'panic' ? 'It doesn’t even get to run, because it doesn’t compile:' : 'It doesn’t compile. The compiler says:'
+        : k === 'panic' ? v === 'ok' ? 'Right, it panics:' : g.say === 'compile' ? 'It does compile, but then it panics:' : 'It compiles, but it panics:'
+        : k === 'passes' ? v === 'ok' ? many ? 'Right, they all pass.' : 'Right, it passes.' : g.say === 'compile' ? many ? 'It does compile, and all tests pass.' : 'It does compile, and the test passes.' : many ? 'No, they all pass.' : 'No, it passes.'
+        : v === 'ok' ? 'Right, that one fails.' : v === 'half' ? 'Right, one of them fails. But it’s another one:' : g.say === 'compile' ? 'It does compile, but a test fails:' : 'No, there’s one that fails:';
+      title.textContent = text; if (v !== 'no') title.prepend(sign('ok')); out.append(title);
+      const show = (name, s) => { const d = el('div', null, 'printed'); d.append(el('p', name, 'tag'), el('pre', s.replace(/\s+$/, '') || 'nothing')); return d };
+      if (k === 'prints' && g.say === 'prints' && v === 'no') { const two = el('div', null, 'two'); two.append(show('You said', g.text), show('It prints', x.out)); out.append(two) } else if (k === 'prints') out.append(show('It prints', x.out));
+      if (x.kind === 'exit') out.append(el('p', `And it ends with the exit code ${x.code_ ?? 1}.`));
+      if (k === 'compile' || k === 'panic') out.append(said(x.text)); if (k === 'panic' && x.out?.trim()) out.append(show('Before that, it printed', x.out)); if (x.tests && k !== 'compile') out.append(show('The tests', x.out));
+      out.append(rich(el('p', null, 'whyfix'), x.why));
+      code.classList.remove('lines'); code.onclick = null; for (const e of code.children) { const n = +e.dataset.n, bad = k === 'compile' && x.lines.includes(n) || k === 'panic' && n === x.line || k === 'fails' && x.lines.includes(n); e.classList.toggle('bad', bad); e.classList.toggle('pick', !bad && n === g.line) }
+      const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !said_(y)), missed = L.filter(y => state(y) === 'no');
+      if (next) tools.append(btn('Next program', 'go', () => predict(L.indexOf(next), true)));
+      else if (missed.length) tools.append(btn(missed.length > 1 ? `Try the ${missed.length} missed ones again` : missed[0] === x ? 'Try it again' : 'Try the missed one again', 'go', () => { for (const y of missed) keep(y.k); predict(L.indexOf(missed[0]), true) }));
+      if (v === 'no' && (next || missed.length > 1)) tools.append(btn('Try it again', '', () => { keep(x.k); predict(i, true) }));
+      tools.append(watch); out.append(tools);
+      const free = link('Change it in the Rust Playground', `${GROUND}?version=stable&mode=debug&edition=2024&code=${encodeURIComponent(x.code)}`), via = el('p', `Recorded with Rust ${data.rust}. `, 'via'); via.append(free, ' and see what happens then.'); out.append(via);
+      right.replaceChildren(out); keys(); if (now) { const r = out.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .55) scrollBy({ top: r.top - innerHeight * (innerWidth > 900 ? .2 : .3), behavior: h.calm() ? 'auto' : 'smooth' }); title.tabIndex = -1; title.focus({ preventScroll: true }) }
+    };
+
+    const topRow = el('div', null, 'ftop'); topRow.append(ask); box.append(topRow, left, right);
+    if (said_(x)) reveal(); else choose(); RUN.querySelector('.box').replaceChildren(box); if (focus) { top(RUN); later(() => p.focus({ preventScroll: true })) }
+  }
+
   // ---------- a chapter comes on show
   const loads = {}, load = c => loads[c.n] ||= fetch(`lab/${c.id}.json`).then(r => { if (!r.ok) throw 0; return r.json() }).catch(e => { delete loads[c.n]; throw e });
   let want = null; // an exercise that the address asks for
   async function show(c) {
-    lab = null; FIX.hidden = true; if (!c.lab) return;
+    lab = null; FIX.hidden = RUN.hidden = true; if (!c.lab) return;
     try {
       const data = await load(c); if (h.cur() !== c) return; lab = { c, data }; const w = want; want = null;
       if (data.fix?.length) { const is = x => fixed()[x.k], i = w?.kind === 'fix' ? w.i : Math.max(0, data.fix.findIndex(x => !is(x))); FIX.hidden = false; fix(Math.min(i, data.fix.length - 1), false, w?.kind === 'fix' ? w.code : undefined); if (w?.kind === 'fix') FIX.scrollIntoView({ block: 'start' }) }
+      if (data.run?.length) { const i = w?.kind === 'run' ? w.i : Math.max(0, data.run.findIndex(x => !guesses()[x.k])); RUN.hidden = false; predict(Math.min(i, data.run.length - 1), false); if (w?.kind === 'run') RUN.scrollIntoView({ block: 'start' }) }
     } catch (e) { if (e) console.error(e) }
   }
   // the address #chapter-4/fix-2/CODE opens an exercise with that code in the editor

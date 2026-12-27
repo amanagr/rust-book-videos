@@ -18,11 +18,32 @@
 .ed .code{background:none;box-shadow:none;border-radius:0}
 .row{display:block;position:relative;min-height:var(--row);padding:0 calc(16px + var(--in,0px)) 0 calc(4.2ch + var(--in,0px))}
 .row::before{content:attr(data-n);position:absolute;left:0;width:2.9ch;text-align:right;color:#8c91cf}
+.calm .row{padding-left:calc(4.2ch + var(--h,0ch));text-indent:calc(-1*var(--h,0ch))}.calm .row::before{text-indent:0}.nb{white-space:nowrap}
 .row.bad{background:rgba(255,143,112,.2);box-shadow:inset 4px 0 #FF8F70}
 .row.new{background:rgba(141,240,198,.17);box-shadow:inset 4px 0 var(--mint)}
 .row.pick{background:rgba(255,201,51,.2);box-shadow:inset 4px 0 var(--key)}
 .ed textarea{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:16px 16px 18px 4.2ch;border:0;border-radius:0;outline:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;font:inherit;letter-spacing:inherit;font-variant-ligatures:none;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-break:auto;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none}
 .ed textarea::selection{background:rgba(141,240,198,.36);color:transparent}
+.lines .row{cursor:pointer}
+@media(hover:hover){.lines .row:not(.pick):hover{background:rgba(255,201,51,.1)}}
+.fleft .code{background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55)}
+.fleft .ed .code{background:none;box-shadow:none;border-radius:0}
+/* the choices in "Predict, then run" */
+.pick[role]{display:grid;gap:13px}
+.pick[role]>button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;align-items:center;min-height:54px;padding:11px 16px;text-align:left;font-size:17px;line-height:1.35;border-radius:14px;box-shadow:0 5px 0 rgba(7,7,28,.55)}
+.pick[role] i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--lamp)}
+.pick[role] [aria-checked=true]{outline:3px solid var(--key);outline-offset:-3px}
+.pick[role] [aria-checked=true] i{border-color:var(--key);background:radial-gradient(var(--key) 0 5px,transparent 6px)}
+.more{display:grid;gap:10px;padding:2px 2px 8px 4px;font-size:16.5px}
+.more[hidden]{display:none}
+.more textarea,.more input{border:0;border-radius:12px;background:#07071C;color:#fff;font:16px/25px Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none}
+.more textarea{display:block;width:100%;padding:12px 16px 13px;resize:none;overflow:hidden}
+.more input{width:4.6em;min-height:44px;margin-left:4px;padding:0 12px;text-align:center}
+.more textarea:focus,.more input:focus{outline:3px solid var(--key);outline-offset:0}
+.first{margin-top:14px;font-weight:600;color:var(--lamp)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.two>:first-child pre{color:#FF9F85}
+.via a{color:inherit}
 .pad{display:none}
 .who,.tip{margin-top:14px;font-size:14.5px;line-height:1.45;opacity:.86}
 .who{margin-top:18px}.tip{margin-top:6px}
@@ -67,7 +88,7 @@
 @media(max-width:900px){#fix,#run{order:1}.fbody,.ftop{grid-template-columns:minmax(0,1fr)}.ftask .ask{font-size:19px}.fbody{gap:16px}.out{padding:16px 15px 18px}.said{font-size:12.5px;max-height:none}}
 .wide #fix,.wide #run{order:1}
 @media(pointer:coarse){
-.ed,.code{--row:26px;font-size:16px}.sol .code{--row:23px;font-size:14px}
+.ed,.code{--row:26px;font-size:16px}.calm{--row:24px;font-size:14px}
 .tip{display:none}
 .pad{display:flex;gap:8px;margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pad button{flex:none;min-width:44px;height:46px;padding:0 12px;border-radius:11px;font:18px/1 Mono,ui-monospace,Menlo,monospace;box-shadow:0 4px 0 rgba(7,7,28,.55);touch-action:pan-x;-webkit-tap-highlight-color:transparent}

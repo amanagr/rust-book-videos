@@ -1,14 +1,21 @@
 // lab.js : the parts of the page where people work with code. LAB(h) gets the page's helpers and returns {show(chapter), open(kind, number, code)}.
 // The exercises of a chapter lie in lab/chNN.json, made by lab.mjs. Typed code and results stay in this browser.
 
-// The same key for two versions of a program that differ only in spaces, line breaks and comments. lab.mjs uses this function, too
+// The same key for two versions of a program that differ only in spaces, line breaks and comments. Comments with /// or //! count, because they're documentation. lab.mjs uses this function, too
 const LAB_KEY = code => {
-  const t = code.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s || ' ').match(/"(?:[^"\\]|\\.)*"|\w+|[^\s\w]/g) || [];
+  const t = code.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s || (/^\/\/(\/(?!\/)|!)/.test(m) ? m : ' ')).match(/"(?:[^"\\]|\\.)*"|\w+|[^\s\w]/g) || [];
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (const c of t.join(' ')) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677) }
   a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
   b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+};
+
+// What cargo test prints, without the empty parts, and how many tests passed and failed
+const LAB_TESTS = out => {
+  const parts = out.split(/^(?=running \d+ tests?$)/m).map(s => s.trim()).filter(Boolean), some = parts.filter(s => !/^running 0 /.test(s)), n = [...out.matchAll(/^test result: \w+\. (\d+) passed; (\d+) failed/gm)];
+  const text = (some.length ? some : parts.slice(0, 1)).join('\n\n').replace(/^note: run with `RUST_BACKTRACE.*\n?/gm, '').replace(/^all doctests ran in .*\n?/gm, '').replace(/finished in [\d.]+s/g, 'finished in 0.00s').replace(/ \(\d+\) panicked/g, ' panicked').replace(/\S*rustdoctest\w*\/\S+?\.rs:\d+:\d+/g, 'the example').replace(/\n{3,}/g, '\n\n').trim();
+  return { out: text, passed: n.reduce((a, m) => a + +m[1], 0), failed: n.reduce((a, m) => a + +m[2], 0) };
 };
 
 const LAB = h => {
@@ -99,7 +106,7 @@ const LAB = h => {
   const said = (text, jump) => {
     const box = el('div', null, 'said');
     const row = (hang, ...x) => { const r = el('div', null, 'ln'); r.style.setProperty('--i', hang + 'ch'); r.append(...x); if (!r.textContent) r.append('\u00a0'); box.append(r); return r };
-    for (const s of text.split('\n')) {
+    for (const s of text.replace(/\/\S*?\/registry\/src\/[^/\s]+\//g, '').replace(/\/rustc\/[0-9a-f]+\//g, '').split('\n')) { // the long folders in front of a library's files say nothing
       let m;
       if (m = /^(error|warning)(?:\[(E\d+)\])?: (.*)$/.exec(s)) { // the main line of a message
         const k = el('b', m[1], m[1] === 'error' ? 'e' : 'w'), r = row(4, k); if (m[2]) { const a = link(m[2], `https://doc.rust-lang.org/error_codes/${m[2]}.html`); a.title = 'What this error means'; k.append('[', a, ']') } r.append(el('b', ': ' + m[3]));
@@ -138,7 +145,7 @@ const LAB = h => {
     const warn = some('warning').join('\n\n');
     if (i < 0) return { kind: 'compile', text: some('error').join('\n\n') || err.trim() };
     const own = err.slice(i).replace(/^ +(Running|Doc-tests) .*\n?/gm, '').replace(/^note: run with `RUST_BACKTRACE.*$/gm, '').replace(/^error: test failed.*$/gm, '').trim(), out = a.stdout;
-    if (x.tests) { const n = [...out.matchAll(/^test result: \w+\. (\d+) passed; (\d+) failed/gm)].reduce(([p, f], m) => [p + +m[1], f + +m[2]], [0, 0]); return { kind: n[1] || !a.success ? 'failed' : n[0] < x.tests ? 'fewer' : 'right', out: out.trim(), n: n[0], warn } }
+    if (x.tests) { const t = LAB_TESTS(out); return { kind: t.failed || !a.success ? 'failed' : t.passed < x.tests ? 'fewer' : 'right', out: t.out, n: t.passed, warn } }
     if (/^thread '.*' (\(\d+\) )?panicked at/m.test(own) && !a.success) return { kind: 'panic', text: own, out, warn };
     if (!a.success) return { kind: /signal|kill|time/i.test(a.exitDetail || '') ? 'slow' : 'exit', text: own, out, warn };
     return { kind: same(out, x.want) ? 'right' : 'other', out, text: own, warn };
@@ -196,7 +203,7 @@ const LAB = h => {
       if (r.kind === 'compile') { ed.mark(errorLines(r.text)); const n = errorLines(r.text).length; return show('no', title(r.first ? 'It doesn’t compile. The compiler says:' : 'It doesn’t compile yet. The compiler says:'), said(r.text, jump), via(r)) }
       ed.mark([]);
       if (r.kind === 'panic') { const m = /src\/\w+\.rs:(\d+):/.exec(r.text); if (m) ed.mark([+m[1]]); return show('no', title('It compiles, but it panics:'), said(r.text, jump), T, warned(r), via(r)) }
-      if (r.kind === 'other') return show('no', title(r.first ? 'It compiles and runs, but the output is wrong.' : 'It runs, but it should print something else.'), print('It printed', r.out), r.text && print('And as errors', r.text), warned(r), via(r));
+      if (r.kind === 'other') return show('no', title(r.first ? 'It compiles and runs, but the output is wrong.' : 'It runs, but it should print something else.'), print('It printed', r.out), r.text && print('And to standard error', r.text), warned(r), via(r));
       if (r.kind === 'failed') return show('no', title('It compiles, but not all tests pass.'), T, warned(r), via(r));
       if (r.kind === 'fewer') return show('no', title(`Only ${r.n} of ${x.tests} tests are left. All of them should pass.`), T, via(r));
       if (r.kind === 'exit') return show('no', title('It compiles, but it ends with an error.'), r.text && said(r.text, jump), T, via(r));
@@ -205,14 +212,14 @@ const LAB = h => {
       if (r.kind === 'silent') return show('maybe', title('The Rust Playground didn’t answer.'), el('p', 'It compiles the code for this page. Try again in a moment, or open your code there.'), elsewhere());
       win(r);
     };
-    const nudge = () => x.not && new RegExp(x.not[0]).test(ed.code.replace(/\/\/.*$/gm, '')) && x.not[1];
+    const nudge = () => x.not && new RegExp(x.not[0]).test(ed.code.replace(/(?<!\/)\/\/(?![/!]).*$/gm, '')) && x.not[1];
     const win = r => {
       const no = nudge(); if (no && r.kind === 'right') { return show('maybe', title('It works. But look at the task again.'), rich(el('p'), no), print('It printed', r.out), via(r)) }
       const news = !is(x); if (news) stamp(x.k); keys(); label(); ed.mark([]);
       const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !is(y)), go2 = el('div', null, 'qgo'), more = el('details'), ways = x.ways || [];
       more.append(el('summary', 'A solution to compare with'), solution()); if (ways.length) { const u = el('ul'); u.append(...ways.map(w => rich(el('li'), w))); more.append(el('p', ways.length > 1 ? 'These work, too:' : 'This works, too:', 'tag'), u) }
       if (next) go2.append(btn('Next exercise', 'go', () => fix(L.indexOf(next), true)));
-      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), rich(el('p', null, 'whyfix'), x.why), warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), next ? go2 : null);
+      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), r.text ? print('And to standard error', r.text) : null, rich(el('p', null, 'whyfix'), x.why), warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), next ? go2 : null);
       if (news && L.every(is) && r.kind !== 'saved') { const b = run.getBoundingClientRect(); later(() => h.win(b.left + b.width / 2, b.top + b.height / 2, `All ${N} fixed!`, 'Every program of this chapter runs.'), 700) }
     };
     const first = () => { last = null; verdict({ ...x.first, first: 1 }) };

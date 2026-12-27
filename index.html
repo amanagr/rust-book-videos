@@ -87,6 +87,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 @media(max-width:620px),(pointer:coarse){.hand{display:grid}}
 .under{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
 .under h2{flex:1 1 260px}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
 button,select{font:600 16px/1 Sans,system-ui,sans-serif;min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--ink);color:#fff;cursor:pointer}
 button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
 #next{background:var(--key);color:var(--ink)}
@@ -138,6 +139,20 @@ button svg path,.keys svg path{fill:none;stroke:currentColor;stroke-width:2.6;st
 .from{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;font-size:16px;font-weight:600;color:var(--lamp)}
 .from b{padding:1px 10px 2px;border-radius:8px;background:#FF8F70;color:var(--ink);font-size:15px}.from .hard{background:var(--key)}
 .back{font-weight:600}
+/* "Explain this code": the websites that it can go to */
+.sites{margin-top:18px;padding:16px 18px 18px;border-radius:16px;background:rgba(7,7,28,.42);scroll-margin:16px}
+.sites[hidden]{display:none!important}
+.sites p{max-width:60ch}
+.sites ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.sites a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:10px 16px 12px;border-radius:12px;background:var(--ink);box-shadow:0 5px 0 rgba(7,7,28,.55);color:#fff;text-decoration:none;line-height:1.35}
+.sites a:hover b{text-decoration:underline}
+.sites a b{color:var(--key)}
+.sites .note{margin-top:14px;font-size:15px;opacity:.9}
+.sites.beside{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.sites .shown{display:grid;gap:12px;min-width:0}
+.sites pre{margin:0;box-shadow:none;max-height:60vh;overflow-y:auto}
+.out .sites{margin-top:2px;padding:0;border-radius:0;background:none}
+@media(max-width:900px){.sites.beside{grid-template-columns:minmax(0,1fr)}}
 /* questions from earlier chapters: a slim strip above the video, which opens in place */
 #review{grid-column:1/-1;order:-1}
 #review.strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:12px 14px 14px 20px;border-radius:16px;background:var(--ink);box-shadow:0 6px 0 rgba(7,7,28,.55)}
@@ -247,11 +262,11 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <button type="button" data-do="ahead" aria-label="Forward 10 seconds"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 6a12 12 0 1 0 12 12M12.5 1.5 17 6l-4.5 4.5"/><text x="17" y="22.3">10</text></svg></button>
 </div>
 <p id="wait" role="status" hidden></p>
-<div class="under"><h2></h2>
+<div class="under"><h2></h2><div class="acts">
 <button id="wide" type="button" aria-pressed="false" title="Wide view (t)">Wide</button>
 <button id="cc" type="button" aria-pressed="false">Captions</button>
 <select id="speed" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select>
-<button id="next" type="button"></button></div>
+<button id="next" type="button"></button></div></div>
 </section>
 <section id="review" aria-label="Review" hidden></section>
 <aside><h3>In this video</h3><ol id="marks"></ol></aside>
@@ -270,6 +285,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 </div></div>
 <script src="stage.js"></script>
 <script src="upright.js"></script>
+<script src="explain.js"></script>
 <script src="lab.js"></script>
 <script src="review.js"></script>
 <script>
@@ -300,7 +316,7 @@ function show(n,start){
   const c=D.find(x=>x.n===n);if(!c||c===cur)return;cur=c;document.documentElement.style.setProperty('--field',FIELD[c.set]);
   document.querySelectorAll('nav a').forEach(a=>{if(+a.dataset.n!==n)return a.removeAttribute('aria-current');a.setAttribute('aria-current','true');const N=a.parentNode;N.scrollLeft=a.offsetLeft-N.offsetLeft-(N.clientWidth-a.offsetWidth)/2});
   $('h2').textContent=c.title;shell.removeAttribute('data-begun');shell.classList.remove('plain');clear();v.src=c.voice;v.playbackRate=v.defaultPlaybackRate=+$('#speed').value;
-  $('#wait').hidden=true;soon=false;want=start??store.get().at?.[n]??0;if(want>c.dur-15)want=0;cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
+  $('#wait').hidden=true;talk.close();soon=false;want=start??store.get().at?.[n]??0;if(want>c.dur-15)want=0;cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
   $('#marks').replaceChildren(...c.marks.map(([t,name],i)=>{const li=el('li'),b=el('button');b.type='button';b.append(el('time',clock(t)),el('span',i?name:'Start'));b.onclick=()=>go(t+.05);li.append(b);return li}));
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
@@ -346,7 +362,8 @@ function quiz(i,focus){
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
       w.append(el('b',(ok?'That’s right':'Not quite')+(q.hard?ok?', and that was a hard one.':'. That was a hard one.':!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
       const more=!ok?t===q?m?'It’s the only one left, so try it once more.':'One more question about this.':m?'It comes back at the end, until you get it right.':'Another question about this comes at the end.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
-      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g)};
+      const more_=explain.pair(z.code?'Explain this code':'Explain it in detail',()=>explain.quiz(cur,z,O,pick));
+      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),more_.b,btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g,more_.box)};
     opts.append(...B);ans.append(opts,say);box.append(ask,ans);if(solved(q))reveal(A[z.k]);else keys();if(focus)setTimeout(()=>p.focus({preventScroll:true}));
   }else{
     const miss=L.filter(x=>late[x.k]),f=N-miss.length,k=D[D.indexOf(cur)+1],g=el('div',null,'qgo');
@@ -388,8 +405,13 @@ function win(x,y,said,more){
   party={end:()=>{if(bye==null&&now>.35)bye=Math.min(now,still?3:END)}};box.onclick=party.end;draw(0);requestAnimationFrame(step);
 }
 // The parts where people work with code: lab.js
-const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,first:good,missed:q=>late[q.k],chapters:()=>D,watch:(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}});
-const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,cur:()=>cur});
+const explain=EXPLAIN({el,btn,paint,calm,draws:code=>{const k=LAB_KEY(code);for(const c of D)for(const i of[0,1,2])if((c.draws?.[i]||'').split(' ').includes(k))return i+1;return 0}});
+// "Explain this code" below the video: the code that's in the picture at this moment
+const talk=explain.pair('Explain this code',()=>{v.pause();try{if(list)paint_()}catch{}const s=on&&list?.[on.i],u=s?moment()-s.a:0,P=s?EXPLAIN_AT(on.X.items,u):[],e=s?on.X.items.filter(x=>x.kind==='err'&&u>=x.a&&u<x.b).map(x=>x.lines.join('\n')).join('\n\n'):'';
+  return P.length?explain.scene(cur,on.i?cur.marks[on.i][1]:'',P,e):{none:shell.classList.contains('plain')?'This chapter plays as a finished film here, and the page can’t read the code in it.':'There’s no code in this part of the video. Stop it where you see some, and press this button again.'}});
+$('#next').before(talk.b);$('.under').after(talk.box);v.addEventListener('play',talk.close);v.addEventListener('seeked',()=>{if(!talk.box.hidden)talk.open(true)});
+const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,explain,first:good,missed:q=>late[q.k],chapters:()=>D,watch:(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}});
+const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,explain,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
   seekbar(t);if($('details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);

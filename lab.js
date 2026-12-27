@@ -135,7 +135,8 @@ const LAB = h => {
     const stop = new AbortController(), T = later(() => stop.abort(), 30000);
     try {
       const r = await fetch(PLAY, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'application/json' }, signal: stop.signal, body: JSON.stringify({ channel: 'stable', mode: 'debug', edition: '2024', crateType: x.tests ? 'lib' : 'bin', tests: !!x.tests, code, backtrace: false }) });
-      const a = await r.json(); if (!r.ok || a.stderr == null) throw Error(a.error || r.status);
+      const a = await r.json(); if (/timed out|deadline/i.test(a.error)) return { kind: 'slow', late: 1 }; // it was still running after about ten seconds
+      if (!r.ok || a.stderr == null) throw Error(a.error || r.status);
       return meaning(x, a);
     } finally { clearTimeout(T) }
   }
@@ -177,7 +178,8 @@ const LAB = h => {
     const ed = editor(given ?? typed.get(x.k) ?? x.code, `Code of exercise ${i + 1}`, { input: s => { typed.set(x.k, s === x.code ? null : s); again.hidden = s === x.code; out.classList.add('old'); links() }, run: () => go() });
     const run = btn(PLAY ? 'Run' : 'Check', 'go', () => go()), again = btn('Start over', '', () => { ed.set(x.code); first() }), hint = btn('', '', () => help()), watch = btn(`Watch this part, ${clock(c.marks[x.at][0])}`, '', () => h.watch(x.at)), tools = el('div', null, 'qgo'), notes = el('div', null, 'notes');
     for (const b of [run, hint, again]) b.onmousedown = e => e.preventDefault(); // the cursor stays in the code
-    again.hidden = ed.code === x.code; tools.append(run, hint, again, watch);
+    again.hidden = ed.code === x.code; const told = h.explain.pair('Explain this code', () => h.explain.fix(c, x, ed.code, last?.code === ed.code ? last.r : ed.code === x.code ? x.first : null, is(x) && (typed.get(x.k) == null || last?.code === ed.code && last.r.kind === 'right')));
+    tools.append(run, hint, again, watch, told.b);
     // hints, one at a time, and then a solution
     const label = () => { const n = x.hints.length; hint.textContent = shown < n ? n > 1 ? `Hint ${shown + 1} of ${n}` : 'Hint' : 'Show a solution'; hint.hidden = seen || is(x) };
     const solution = () => { const d = el('div', null, 'sol'); d.append(el('p', 'One way to fix it. The changed lines are marked.', 'tag'), listing(x.fix, changed(x.code, x.fix), 'new')); return d };
@@ -195,7 +197,7 @@ const LAB = h => {
     const print = (name, s) => { const d = el('div', null, 'printed'); d.append(el('p', name, 'tag'), el('pre', s.replace(/\s+$/, '') || 'nothing')); return d };
     const jump = (a, b) => ed.jump(a, b);
     const show = (cls, ...parts) => { out.className = 'out ' + cls; out.replaceChildren(...parts.filter(Boolean)) };
-    const via = r => el('p', r.first ? `Rust ${data.rust}, for the code before your change.` : r.recorded ? `Rust ${data.rust}. This page can’t run the compiler, but it knows this version of the code.` : 'Compiled just now by the Rust Playground.', 'via');
+    const via = r => el('p', r.first ? `Rust ${data.rust}, for the code before your change.` : r.recorded ? PLAY ? `The Rust Playground didn’t answer. This is what Rust ${data.rust} said about this version of the code.` : `Rust ${data.rust}. This page can’t run the compiler, but it knows this version of the code.` : 'Compiled just now by the Rust Playground.', 'via');
     const warned = r => { if (!r.warn) return null; const d = el('details'), n = (r.warn.match(/^warning/gm) || []).length; d.append(el('summary', n > 1 ? `The compiler also has ${n} warnings` : 'The compiler also has a warning'), said(r.warn, jump)); return d };
     const verdict = r => {
       anchors = [];
@@ -207,7 +209,7 @@ const LAB = h => {
       if (r.kind === 'failed') return show('no', title('It compiles, but not all tests pass.'), T, warned(r), via(r));
       if (r.kind === 'fewer') return show('no', title(`Only ${r.n} of ${x.tests} tests are left. All of them should pass.`), T, via(r));
       if (r.kind === 'exit') return show('no', title('It compiles, but it ends with an error.'), r.text && said(r.text, jump), T, via(r));
-      if (r.kind === 'slow') return show('no', title('It compiles, but it was stopped, because it didn’t end. Is there something that waits forever?'), T, via(r));
+      if (r.kind === 'slow') return show('no', title(`${r.late ? 'It' : 'It compiles, but it'} was stopped, because it didn’t end. Is there something that waits forever?`), T, via(r));
       if (r.kind === 'unknown') { const mine = btn('It works, count it as fixed', '', () => win(r)); return show('maybe', title('This page can’t tell.'), el('p', r.n ? `It isn’t allowed to run the compiler. ${r.n} versions of this program were compiled beforehand, but yours isn’t one of them. That doesn’t mean that it’s wrong.` : 'It isn’t allowed to run the compiler, and the answers that were recorded beforehand didn’t load.'), elsewhere(), mine) }
       if (r.kind === 'silent') return show('maybe', title('The Rust Playground didn’t answer.'), el('p', 'It compiles the code for this page. Try again in a moment, or open your code there.'), elsewhere());
       win(r);
@@ -228,7 +230,10 @@ const LAB = h => {
       if (code.length > 20000) return;
       if (last?.code === code) { out.classList.remove('old'); if (!h.calm()) out.animate([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 220); return near() }
       busy = true; run.textContent = PLAY ? 'Compiling…' : 'Looking…'; run.setAttribute('aria-disabled', 'true'); out.setAttribute('aria-busy', 'true'); out.classList.add('wait');
-      let r; try { r = PLAY ? await real(x, code) : await recorded(c, x, code) } catch { try { r = PLAY ? await recorded(c, x, code) : { kind: 'unknown', n: 0 }; if (PLAY && r.kind === 'unknown') r = { kind: 'silent' } } catch { r = { kind: PLAY ? 'silent' : 'unknown', n: 0 } } }
+      let r; try {
+        r = PLAY ? await real(x, code) : await recorded(c, x, code);
+        if (r.late) { const k = await recorded(c, x, code).catch(() => r); if (k.kind === 'slow') r = { ...k, recorded: 0 }; else if (k.kind !== 'unknown') r = k } // too slow today, or does it never end?
+      } catch { try { r = PLAY ? await recorded(c, x, code) : { kind: 'unknown', n: 0 }; if (PLAY && r.kind === 'unknown') r = { kind: 'silent' } } catch { r = { kind: PLAY ? 'silent' : 'unknown', n: 0 } } }
       busy = false; run.textContent = PLAY ? 'Run' : 'Check'; run.removeAttribute('aria-disabled'); out.removeAttribute('aria-busy'); out.classList.remove('wait');
       if (r.kind === 'right' && !box.isConnected) { if (!nudge()) stamp(x.k); if (lab?.c === c) fixKeys?.(); return }
       if (!box.isConnected) return; if (r.kind !== 'silent') last = { code, r };
@@ -237,7 +242,7 @@ const LAB = h => {
     const near = () => { const r = out.getBoundingClientRect(), high = innerHeight, by = innerWidth > 900 ? r.top < 0 ? r.top - 16 : r.top > high - 160 ? r.top - high * .4 : 0 : r.top > high * .55 || r.top < 0 ? r.top - high * .3 : 0; if (by) scrollBy({ top: by, behavior: h.calm() ? 'auto' : 'smooth' }) };
     const live = el('p', null, 'live'); live.setAttribute('role', 'status');
 
-    const left = el('div', null, 'fleft'), topRow = el('div', null, 'ftop'); topRow.append(ask, should); left.append(ed.box, pad, tools, notes, who, tip); box.append(topRow, left, out, live);
+    const left = el('div', null, 'fleft'), topRow = el('div', null, 'ftop'); topRow.append(ask, should); left.append(ed.box, pad, tools, told.box, notes, who, tip); box.append(topRow, left, out, live);
     keys(); fixKeys = keys; if (is(x) && given == null) win({ kind: 'saved' }); else first(); if (ed.code !== x.code && !is(x)) out.classList.add('old');
     FIX.querySelector('.box').replaceChildren(box); if (focus) { top(FIX); later(() => p.focus({ preventScroll: true })) }
     if (given != null) { typed.set(x.k, given); go() }
@@ -308,7 +313,7 @@ const LAB = h => {
       if (next) tools.append(btn('Next program', 'go', () => predict(L.indexOf(next), true)));
       else if (missed.length) tools.append(btn(missed.length > 1 ? `Try the ${missed.length} missed ones again` : missed[0] === x ? 'Try it again' : 'Try the missed one again', 'go', () => { for (const y of missed) keep(y.k); predict(L.indexOf(missed[0]), true) }));
       if (v === 'no' && (next || missed.length > 1)) tools.append(btn('Try it again', '', () => { keep(x.k); predict(i, true) }));
-      tools.append(watch); out.append(tools);
+      const told = h.explain.pair('Explain this code', () => h.explain.run(c, x, k)); tools.append(watch, told.b); out.append(tools, told.box);
       const free = link('Change it in the Rust Playground', `${GROUND}?version=stable&mode=debug&edition=2024&code=${encodeURIComponent(x.code)}`), via = el('p', `Recorded with Rust ${data.rust}. `, 'via'); via.append(free, ' and see what happens then.'); out.append(via);
       right.replaceChildren(out); keys(); if (now) { const r = out.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .55) scrollBy({ top: r.top - innerHeight * (innerWidth > 900 ? .2 : .3), behavior: h.calm() ? 'auto' : 'smooth' }); title.tabIndex = -1; title.focus({ preventScroll: true }) }
     };

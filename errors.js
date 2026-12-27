@@ -55,7 +55,7 @@ const ERRORS = h => {
   const draw = () => {
     if (!data) return; const M = got(store.get()), C = core(), have = C.filter(x => M.has(x.id)).length, own = [...M.keys()].filter(id => entry(id).extra).length, box = el('div', null, 'e-all');
     BOX.querySelector('.sum').textContent = `${have} of ${C.length}${own ? `, and ${own} more from your own tries` : ''}`;
-    BOX.querySelector('.lead').textContent = have === C.length ? 'All of the errors that the programs of this course have are in here now.' : `${have + own ? '' : 'It’s still empty. '}When you fix a program, its error comes in here, with what it means in plain words and a small example. An empty key is an error that you haven’t met yet, and its number is the chapter where it waits.`;
+    BOX.querySelector('.lead').textContent = have === C.length ? 'All of the errors that the programs of this course have are in here now.' : `${have + own ? '' : 'It’s still empty. '}When you fix a program, its error comes in here, with what it means in plain words and a small example. ${have + own ? 'An empty key is an error that you haven’t met yet, and its number is the chapter where it waits.' : ''}`.trim();
     for (const [fam, name] of data.fams) {
       const mine = [...M.keys()].map(entry).filter(x => x.fam === fam).sort((a, b) => !!a.extra - !!b.extra || data.list.indexOf(a) - data.list.indexOf(b)), wait = C.filter(x => x.fam === fam && !M.has(x.id)); if (!mine.length && !wait.length) continue;
       const f = el('section', null, 'e-fam' + (mine.length ? ' e-full' : '')), list = el('div', null, 'e-list'), keys = el('div', null, 'e-wait'); f.append(el('h4', name));
@@ -69,7 +69,10 @@ const ERRORS = h => {
       }
       if (mine.length) f.append(list); if (wait.length) f.append(keys); box.append(f);
     }
-    BOX.querySelector('.box').replaceChildren(box); BOX.hidden = false;
+    // while there's nothing in it, the empty keys stay folded up
+    if (have + own) BOX.querySelector('.box').replaceChildren(box); else { const d = el('details', null, 'e-none'); d.open = !!BOX.querySelector('.e-none')?.open; d.append(el('summary', `The ${C.length} errors that wait for you`), el('p', 'Each key is an error, and its number is the chapter where it waits.'), box); BOX.querySelector('.box').replaceChildren(d) }
+    const key = document.querySelector('nav .er b'), bar = el('i'); if (key) { bar.style.setProperty('--p', have / C.length); key.replaceChildren(String(have), el('small', ` of ${C.length}`)); let L = key.parentNode.querySelector('.bars'); if (!L) key.parentNode.append(L = el('span', null, 'bars')); L.replaceChildren(bar) }
+    BOX.hidden = false;
   };
   // the collection comes into view, with one error open. The way back leads to where somebody was before
   const show = id => {

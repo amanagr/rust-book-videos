@@ -1,6 +1,4 @@
 /* lab.css : the parts of the page where people work with code (lab.js), and the collection of errors (errors.js) */
-#fix,#run{grid-column:1/-1;margin-top:34px;scroll-margin-top:16px}
-#fix[hidden],#run[hidden]{display:none}
 .fbody{display:grid;gap:20px 28px;align-items:start}
 .fbody,.ftop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .ftop{grid-column:1/-1;display:grid;gap:16px 28px;align-items:end}
@@ -13,7 +11,7 @@
 /* "pre" is there because the panels in the videos are called .code as well */
 /* the editor: a text box without colours, over the same text in colours. Both must break lines at the same places, and Safari rounds the height of a line in a text box, so it's a whole number here */
 .ed,:where(pre).code{--row:25px;font:15.5px/var(--row) Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;tab-size:4}
-.ed{position:relative;overflow:hidden;background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55);cursor:text}
+.ed{position:relative;overflow:hidden;background:var(--ink);border-radius:16px;box-shadow:0 7px 0 var(--edge);cursor:text}
 .ed:focus-within{outline:3px solid var(--key);outline-offset:3px}
 :where(pre).code{margin:0;padding:16px 0 18px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff}
 .ed .code{background:none;box-shadow:none;border-radius:0}
@@ -27,11 +25,12 @@
 .ed textarea::selection{background:rgba(141,240,198,.36);color:transparent}
 .lines .row{cursor:pointer}
 @media(hover:hover){.lines .row:not(.pick):hover{background:rgba(255,201,51,.1)}}
-.fleft .code{background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55)}
+.fleft .code{background:var(--ink);border-radius:16px;box-shadow:0 7px 0 var(--edge)}
 .fleft .ed .code{background:none;box-shadow:none;border-radius:0}
+.fleft .qgo{gap:14px 8px}
 /* the choices in "Predict, then run" */
 .pick[role]{display:grid;gap:13px}
-.pick[role]>button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;align-items:center;min-height:54px;padding:11px 16px;text-align:left;font-size:17px;line-height:1.35;border-radius:14px;box-shadow:0 5px 0 rgba(7,7,28,.55)}
+.pick[role]>button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;align-items:center;min-height:54px;padding:11px 16px;text-align:left;font-size:17px;line-height:1.35;border-radius:14px;box-shadow:0 5px 0 var(--edge)}
 .pick[role] i{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--lamp)}
 .pick[role] [aria-checked=true]{outline:3px solid var(--key);outline-offset:-3px}
 .pick[role] [aria-checked=true] i{border-color:var(--key);background:radial-gradient(var(--key) 0 5px,transparent 6px)}
@@ -54,7 +53,7 @@
 .sol{display:grid;gap:9px}
 .sol .code{border-radius:14px;background:var(--ink)}
 /* what came out of it */
-.out{display:grid;gap:14px;padding:18px 20px 20px;border-radius:16px;background:#07071C;box-shadow:0 7px 0 rgba(7,7,28,.4);scroll-margin:16px;position:relative;overflow:hidden}
+.out{--edge:rgba(0,0,0,.5);display:grid;gap:14px;padding:18px 20px 20px;border-radius:16px;background:#07071C;box-shadow:0 7px 0 rgba(7,7,28,.4);position:relative;overflow:hidden}
 .out p{max-width:none}
 .out code{background:rgba(255,255,255,.13)}
 .verdict{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.3;font-weight:600}
@@ -70,6 +69,7 @@
 .said b{font-weight:700}
 .said .e{color:#FF9F85}.said .w{color:var(--key)}.said .g{color:#98A6FF}.said .h{color:var(--mint)}
 .said a{color:inherit}
+.said .to,.said .to:active{transform:none;box-shadow:none}
 .said .to{display:inline;min-height:0;padding:0;border-radius:4px;background:none;font:inherit;text-align:left;text-indent:0;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:3px}
 .via{font-size:14.5px;opacity:.8}
 .whyfix{font-size:17.5px}
@@ -81,21 +81,31 @@
 .out .sol+.tag{margin-top:16px}
 .out .qgo{margin-top:2px}
 .links{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--key);color:var(--ink);font-weight:600;font-size:16px;line-height:1.2;text-decoration:none}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--key);color:var(--ink);box-shadow:0 4px 0 #a17c12;font-weight:600;font-size:16px;line-height:1.2;text-decoration:none}
 .btn+.btn,.out>button{justify-self:start;background:rgba(255,255,255,.14);color:#fff}
+.btn+.btn{box-shadow:0 4px 0 var(--edge)}
+.out button:not(.go,.to),.out .tell{background:rgba(255,255,255,.14)}
 .qgo [aria-disabled]{opacity:.75}
 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* the collection of errors (errors.js) */
-#errors{margin-top:44px;scroll-margin-top:16px}
-#errors[hidden],.e-new[hidden],.e-body[hidden]{display:none}
+#fix,#run{scroll-margin-top:-20px}
+#errors{scroll-margin-top:calc(-1*var(--lid) - 20px)}.e-card{scroll-margin-top:calc(-1*var(--lid))} /* the bar isn't there any more */
+.e-new[hidden],.e-body[hidden]{display:none}
 #errors .qtop{margin-bottom:10px}
 .lead{max-width:78ch}
 .e-all{display:flex;flex-wrap:wrap;gap:28px 48px;margin-top:28px}
+.e-none{margin-top:18px}
+.e-none summary{display:inline-block;padding:11px 16px 12px;border-radius:12px;background:var(--ink);box-shadow:0 4px 0 var(--edge);font-size:16px;line-height:1.3;list-style:none}
+.e-none summary::-webkit-details-marker{display:none}
+.e-none summary::after{content:'';display:inline-block;width:8px;height:8px;margin:0 2px 4px 13px;border:solid #98A6FF;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.e-none[open] summary::after{margin-bottom:-1px;transform:rotate(-135deg)}
+.e-none>p{margin-top:20px}
+.e-none .e-all{margin-top:20px}
 .e-full{flex:1 0 100%} /* groups without any errors stand side by side */
 .e-fam h4{margin:0 0 12px;font-size:17px;color:var(--lamp)}
 .e-cap{flex:none;padding:4px 10px 5px;border-radius:9px;background:var(--key);color:var(--ink);box-shadow:0 4px 0 #a17c12;font:500 15px/1.35 Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:nowrap}
 .e-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense;gap:16px 14px}
-.e-card{margin:0;padding:0;border-radius:14px;box-shadow:0 5px 0 rgba(7,7,28,.55);scroll-margin:16px}
+.e-card{margin:0;padding:0;border-radius:14px;background:var(--ink);box-shadow:0 5px 0 var(--edge)}
 .e-card summary{display:flex;align-items:center;gap:13px;min-height:62px;padding:8px 18px 11px 13px;border-radius:14px;font-size:16.5px;line-height:1.3;list-style:none}
 .e-card summary::-webkit-details-marker{display:none}
 .e-card summary span{flex:1}
@@ -129,13 +139,14 @@
 @media(max-width:1100px){.ed,:where(pre).code{--row:23px;font-size:14.5px}}
 @media(min-width:1001px){.e-card .e-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 32px;align-items:start}.e-card .e-text{display:grid;gap:8px}.e-card .e-code{margin:0}}
 @media(max-width:1000px){.e-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){#errors .qtop{grid-template-columns:minmax(0,1fr);gap:4px}.e-list{grid-template-columns:minmax(0,1fr);gap:14px}.e-card[open] summary{font-size:17.5px}.e-card .e-body{padding:2px 14px 18px}.e-new>p:not(.tag){flex-wrap:wrap}.e-new>p span{flex:1 1 60%}}
-@media(max-width:900px){#fix,#run{order:1}.fbody,.ftop{grid-template-columns:minmax(0,1fr)}.ftask .ask{font-size:19px}.fbody{gap:16px}.out{padding:16px 15px 18px}.said{font-size:12.5px;max-height:none}}
-.wide #fix,.wide #run{order:1}
+@media(max-width:620px){.e-list{grid-template-columns:minmax(0,1fr);gap:14px}.e-card[open] summary{font-size:17.5px}.e-card .e-body{padding:2px 14px 18px}.e-new>p:not(.tag){flex-wrap:wrap}.e-new>p span{flex:1 1 60%}}
+/* one column: what comes out of a program stands right below its buttons, before the small print */
+@media(max-width:929px){.fbody,.ftop{grid-template-columns:minmax(0,1fr)}.ftask .ask{font-size:19px}.fbody{gap:16px}.fleft{display:contents}.fleft>*{margin-top:0}.fleft>.qgo{margin-top:6px}.fleft>.notes:not(:empty){margin-top:2px}.notes:empty{display:none}.who,.tip{order:1}.out{margin-top:4px;padding:16px 15px 18px}.said{font-size:12.5px;max-height:none}}
 @media(pointer:coarse){
 .ed,:where(pre).code{--row:26px;font-size:16px}.calm{--row:24px;font-size:14px}
+main:has(textarea:focus) #here{position:static} /* the keyboard leaves little room */
 .tip{display:none}
-.pad{display:flex;gap:8px;margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pad,.fleft>.pad{display:flex;gap:8px;margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pad button{flex:none;min-width:44px;height:46px;padding:0 12px;border-radius:11px;font:18px/1 Mono,ui-monospace,Menlo,monospace;box-shadow:0 4px 0 rgba(7,7,28,.55);touch-action:pan-x;-webkit-tap-highlight-color:transparent}
 }
 @media(prefers-reduced-motion:reduce){.out.wait::before{animation:none;width:100%}.e-new .e-cap{animation:none!important}}

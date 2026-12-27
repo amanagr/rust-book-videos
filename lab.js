@@ -157,7 +157,7 @@ const LAB = h => {
     box.querySelector('.sum').textContent = text;
     box.querySelector('.keys').replaceChildren(...L.map((x, j) => { const li = el('li'), k = done(x), b = btn(j + 1, k || '', () => open(j)); b.setAttribute('aria-label', `${name} ${j + 1}`); if (j === i) b.setAttribute('aria-current', 'true'); if (k) b.append(sign(k)); li.append(b); return li }));
   };
-  const top = box => { if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' }) };
+  const top = section => h.bring(section, section.querySelector('.box'));
   const section = c => (i, hard) => { const s = c.marks[i][2]; const p = el('p', null, 'from'); if (s) p.append(el('span', s)); if (hard) p.append(el('b', 'Very advanced', 'hard')); return p };
 
   // ---------- Fix the code
@@ -220,8 +220,8 @@ const LAB = h => {
       const news = !is(x), gained = r.kind === 'saved' ? null : h.errors.gain('fix', x.k, () => { if (news) stamp(x.k) }); keys(); label(); ed.mark([]);
       const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !is(y)), go2 = el('div', null, 'qgo'), more = el('details'), ways = x.ways || [];
       more.append(el('summary', 'A solution to compare with'), solution()); if (ways.length) { const u = el('ul'); u.append(...ways.map(w => rich(el('li'), w))); more.append(el('p', ways.length > 1 ? 'These work, too:' : 'This works, too:', 'tag'), u) }
-      if (next) go2.append(btn('Next exercise', 'go', () => fix(L.indexOf(next), true)));
-      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), r.text ? print('And to standard error', r.text) : null, rich(el('p', null, 'whyfix'), x.why), gained, warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), next ? go2 : null);
+      const on = next ? btn('Next exercise', 'go', () => fix(L.indexOf(next), true)) : h.on('fix'); if (on) go2.append(on);
+      show('yes', title(r.kind === 'unknown' ? 'Fixed.' : x.tests ? 'Fixed. All tests pass.' : 'Fixed. It compiles, and the output is right.', 'ok'), x.tests || r.kind === 'unknown' ? null : print('It printed', x.want), r.text ? print('And to standard error', r.text) : null, rich(el('p', null, 'whyfix'), x.why), gained, warned(r), more, r.kind === 'saved' || r.kind === 'unknown' ? null : via(r), on ? go2 : null);
       if (news && L.every(is)) gained.full.then(full => { const b = run.getBoundingClientRect(); if (!full) later(() => h.win(b.left + b.width / 2, b.top + b.height / 2, `All ${N} fixed!`, 'Every program of this chapter runs.'), 700) });
     };
     const first = () => { last = null; verdict({ ...x.first, first: 1 }) };
@@ -240,7 +240,7 @@ const LAB = h => {
       if (!box.isConnected) return; if (r.kind !== 'silent') last = { code, r };
       verdict(r); if (ed.code !== code) out.classList.add('old'); live.textContent = out.querySelector('.verdict')?.textContent || ''; near();
     }
-    const near = () => { const r = out.getBoundingClientRect(), high = innerHeight, by = innerWidth > 900 ? r.top < 0 ? r.top - 16 : r.top > high - 160 ? r.top - high * .4 : 0 : r.top > high * .55 || r.top < 0 ? r.top - high * .3 : 0; if (by) scrollBy({ top: by, behavior: h.calm() ? 'auto' : 'smooth' }) };
+    const near = () => { const r = out.getBoundingClientRect(), high = innerHeight, lid = h.lid(), by = innerWidth > 929 ? r.top < lid ? r.top - lid - 16 : r.top > high - 160 ? r.top - high * .4 : 0 : r.top > high * .55 || r.top < lid ? r.top - high * .3 : 0; if (by) scrollBy({ top: by, behavior: h.calm() ? 'auto' : 'smooth' }) };
     const live = el('p', null, 'live'); live.setAttribute('role', 'status');
 
     const left = el('div', null, 'fleft'), topRow = el('div', null, 'ftop'); topRow.append(ask, should); left.append(ed.box, pad, tools, notes, who, tip); box.append(topRow, left, out, live);
@@ -286,7 +286,7 @@ const LAB = h => {
         code.classList.toggle('lines', needs()); if (!needs()) mark(null), no.value = '';
         more.replaceChildren(); more.hidden = true;
         if (y === 'prints') { more.hidden = false; more.append(rich(el('p'), 'Type all of it. Quotes and spaces don’t matter.'), T); if (!quiet) T.focus() }
-        else if (needs()) { more.hidden = false; const q = el('p', y === 'fails' ? `Which one? ${tap} it in the code, or type the number of its line: ` : `Which line does the compiler point at? ${tap} it in the code, or type its number: `); q.append(no); more.append(q); if (!quiet && innerWidth <= 900) code.scrollIntoView({ block: 'nearest', behavior: h.calm() ? 'auto' : 'smooth' }) }
+        else if (needs()) { more.hidden = false; const q = el('p', y === 'fails' ? `Which one? ${tap} it in the code, or type the number of its line: ` : `Which line does the compiler point at? ${tap} it in the code, or type its number: `); q.append(no); more.append(q); if (!quiet && innerWidth < 930) code.scrollIntoView({ block: 'nearest', behavior: h.calm() ? 'auto' : 'smooth' }) }
         ready();
       };
       all.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], j = open.indexOf(e.target); if (!d || j < 0) return; e.preventDefault(); e.stopPropagation(); const b = open[(j + d + open.length) % open.length]; pick(b.dataset.say, true); b.focus() };
@@ -311,12 +311,12 @@ const LAB = h => {
       out.append(rich(el('p', null, 'whyfix'), x.why)); if (now) out.append(now); if (k === 'compile' && v === 'no') out.append(h.errors.known(x.text, x.k));
       code.classList.remove('lines'); code.onclick = null; for (const e of code.children) { const n = +e.dataset.n, bad = k === 'compile' && x.lines.includes(n) || k === 'panic' && n === x.line || k === 'fails' && x.lines.includes(n); e.classList.toggle('bad', bad); e.classList.toggle('pick', !bad && n === g.line) }
       const next = [...L.slice(i + 1), ...L.slice(0, i)].find(y => !said_(y)), missed = L.filter(y => state(y) === 'no');
-      if (next) tools.append(btn('Next program', 'go', () => predict(L.indexOf(next), true)));
-      else if (missed.length) tools.append(btn(missed.length > 1 ? `Try the ${missed.length} missed ones again` : missed[0] === x ? 'Try it again' : 'Try the missed one again', 'go', () => { for (const y of missed) keep(y.k); predict(L.indexOf(missed[0]), true) }));
-      if (v === 'no' && (next || missed.length > 1)) tools.append(btn('Try it again', '', () => { keep(x.k); predict(i, true) }));
+      const on = next ? btn('Next program', 'go', () => predict(L.indexOf(next), true)) : h.on('run'); if (on) tools.append(on);
+      if (!next && missed.length) tools.append(btn(missed.length > 1 ? `Try the ${missed.length} missed ones again` : missed[0] === x ? 'Try it again' : 'Try the missed one again', on ? '' : 'go', () => { for (const y of missed) keep(y.k); predict(L.indexOf(missed[0]), true) }));
+      else if (v === 'no') tools.append(btn('Try it again', '', () => { keep(x.k); predict(i, true) }));
       tools.append(watch, h.explain.link(() => h.explain.run(x, k))); out.append(tools);
       const free = link('Change it in the Rust Playground', `${GROUND}?version=stable&mode=debug&edition=2024&code=${encodeURIComponent(x.code)}`), via = el('p', `Recorded with Rust ${data.rust}. `, 'via'); via.append(free, ' and see what happens then.'); out.append(via);
-      right.replaceChildren(out); keys(); if (now) { const r = out.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .55) scrollBy({ top: r.top - innerHeight * (innerWidth > 900 ? .2 : .3), behavior: h.calm() ? 'auto' : 'smooth' }); title.tabIndex = -1; title.focus({ preventScroll: true }) }
+      right.replaceChildren(out); keys(); if (now) { const r = out.getBoundingClientRect(); if (r.top < h.lid() || r.top > innerHeight * .55) scrollBy({ top: r.top - innerHeight * (innerWidth > 929 ? .2 : .3), behavior: h.calm() ? 'auto' : 'smooth' }); title.tabIndex = -1; title.focus({ preventScroll: true }) }
     };
 
     const topRow = el('div', null, 'ftop'); topRow.append(ask); box.append(topRow, left, right);

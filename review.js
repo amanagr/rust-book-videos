@@ -36,7 +36,7 @@ const REVIEW = h => {
   const head = (now, right) => {
     const top = el('div', null, 'qtop'), K = el('ol', null, 'keys');
     T.list.forEach((k, i) => { const li = el('li'), e = el('span', i + 1, T.got[k] == null ? '' : T.got[k] ? 'ok' : 'no'); if (k === now) e.setAttribute('aria-current', 'true'); if (T.got[k] != null) e.append(sign(T.got[k] ? 'ok' : 'no')); li.append(e); K.append(li) });
-    const t = el('h3', 'Review'); top.append(t, K, el('p', right, 'sum')); return top;
+    const t = el('h3', 'Review'); t.prepend(h.icon('again')); top.append(t, K, el('p', right, 'sum')); return top;
   };
   const close = () => { open = false; show() };
   function ask(focus) {
@@ -52,14 +52,14 @@ const REVIEW = h => {
         B.forEach((x, n) => { const v = O[n], s = v === z.right ? 'ok' : v === j ? 'no' : ''; x.className = s || 'rest'; x.tabIndex = -1; x.setAttribute('aria-disabled', 'true'); if (s) x.firstChild.replaceChildren(sign(s)) });
         const w = el('div', null, 'why'), g = el('div', null, 'qgo'), more = left().length;
         w.append(el('b', ok ? 'That’s right.' : 'Not quite.'), rich(el('p'), z.why), el('p', `It comes back ${when(days)}.`, 'back')); say.append(w);
-        g.append(btn(`Watch this part, ${h.clock(c.marks[q.at][0])}`, '', () => h.watch(c, q.at)), h.explain.link(() => h.explain.quiz(z, O, j)), btn(more ? 'Next question' : 'Finish', 'go', () => ask(true))); b.append(g);
+        g.append(btn(`Watch this part, ${h.clock(c.marks[q.at][0])}`, '', () => h.watch(c, q.at)), h.explain.link(() => h.explain.quiz(z, O, j)), btn(more ? 'Next question' : 'Finish', 'go', () => ask(true))); b.append(g); setTimeout(() => { if (b.isConnected) h.follow(b) }, 60);
       });
       e.append(el('i', 'ABCD'[at]), rich(el('span'), z.opts[j])); return e;
     });
     opts.append(...B); b.append(opts, say); box1.append(a, b); box.className = 'open'; box.hidden = false; box.replaceChildren(head(k, count()), box1); if (focus) see(p);
   }
   const count = () => { const n = T.list.filter(k => T.got[k] != null).length, r = T.list.filter(k => T.got[k]).length; return n ? `${r} of ${n} right so far` : 'This doesn’t change your quizzes' };
-  const see = e => setTimeout(() => { e.focus({ preventScroll: true }); if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }) });
+  const see = e => setTimeout(() => { e.focus({ preventScroll: true }); if (box.getBoundingClientRect().top < h.lid()) box.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }) });
   function done(focus) {
     const n = T.list.length, r = T.list.filter(k => T.got[k]).length, e = el('div', null, 'end'), g = el('div', null, 'qgo'), p = el('p', !n ? 'There’s nothing to review yet.' : r === n ? n > 1 ? `All ${n} right.` : 'That’s right.' : `${r} of ${n} right.`, 'ask');
     p.tabIndex = -1; g.append(btn('Close', 'go', close));

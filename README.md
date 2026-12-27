@@ -20,7 +20,9 @@ This is an unofficial companion. The pictures, the spoken words and the question
 
 It's a plain web page without a build step. To try a change, serve this folder with any web server, for example `npx serve`.
 
-- `index.html`: the page, with the player and the quiz.
+- `index.html`: the page, with the player and the quiz. `page.css` is its look.
+- `way.js`: the lights on the keys, the bar with the four parts of a chapter, and what comes next.
+- `find.js`: the search over everything the voice says.
 - `scenes/chNN.js`: what a chapter says and draws, scene by scene. `at('some words')` is the moment the voice says them, and `scenes/chNN.json` holds the time of every word.
 - `stage.js`, `stage.css`: draw a scene for a given moment. `upright.js` arranges the same things for a phone.
 - `data.json`: the parts, captions, links and questions.
@@ -32,7 +34,7 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `shots/`: these pictures. Every moment of a video at which nothing moves has two, one for a computer and one for a phone. `shots/chNN.json` says which picture belongs to which moment, and what to ask about it.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.
 
-Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, and `t` gives a wide view.
+Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, `t` gives a wide view, and `/` searches all videos.
 
 ## Credits
 

@@ -52,7 +52,7 @@ const REVIEW = h => {
         B.forEach((x, n) => { const v = O[n], s = v === z.right ? 'ok' : v === j ? 'no' : ''; x.className = s || 'rest'; x.tabIndex = -1; x.setAttribute('aria-disabled', 'true'); if (s) x.firstChild.replaceChildren(sign(s)) });
         const w = el('div', null, 'why'), g = el('div', null, 'qgo'), more = left().length;
         w.append(el('b', ok ? 'That’s right.' : 'Not quite.'), rich(el('p'), z.why), el('p', `It comes back ${when(days)}.`, 'back')); say.append(w);
-        g.append(btn(`Watch this part, ${h.clock(c.marks[q.at][0])}`, '', () => h.watch(c, q.at)), h.explain.link(() => h.explain.quiz(z, O, j)), btn(more ? 'Next question' : 'Finish', 'go', () => ask(true))); b.append(g); setTimeout(() => { if (b.isConnected) h.follow(b) }, 60);
+        g.append(h.watch(c, q.at, 'the review'), h.explain.link(() => h.explain.quiz(z, O, j)), btn(more ? 'Next question' : 'Finish', 'go', () => ask(true))); b.append(g); setTimeout(() => { if (b.isConnected) h.follow(b, B.find(x => x.className !== 'rest')) }, 60);
       });
       e.append(el('i', 'ABCD'[at]), rich(el('span'), z.opts[j])); return e;
     });

@@ -42,7 +42,7 @@ const ERRORS = h => {
       else { p.append(`You’ve met it in ${L.length} programs.`); for (const n of new Set(L.map(a => a[1]))) L.filter(a => a[1] === n).forEach((a, i) => p.append(i ? ', ' : ` Chapter ${n}: `, link(`${word(a[0])} ${a[2]}`, a))), p.append('.') }
       t.append(p);
     }
-    const at = has(x.id)[0], c = at && h.chapters().find(c => c.n === at[1]); if (c) acts.append(btn(`Watch chapter ${c.n}, ${clock(c.marks[at[4]][0])}`, '', () => h.visit(c, at[4])));
+    const at = has(x.id)[0], c = at && h.chapters().find(c => c.n === at[1]); if (c) acts.append(btn(`Watch chapter ${c.n}, ${clock(c.marks[at[4]][0])}`, '', e => h.part(c, at[4], e.currentTarget, 'your errors')));
     acts.append(h.explain.link(() => h.explain.error(x, x.bad && ERRORS_WHOLE(x, x.bad))));
     if (coded(x)) { const a = el('a', 'Rust’s page about it', 'e-more'); a.href = `https://doc.rust-lang.org/error_codes/${x.id}.html`; a.target = '_blank'; a.rel = 'noopener'; acts.append(a) }
     t.append(acts); b.append(t);

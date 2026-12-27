@@ -18,7 +18,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="stage.css?v=7e7b6adf">
 <link rel="stylesheet" href="lab.css?v=2a8db6ec">
-<link rel="stylesheet" href="page.css?v=d68a1b7c">
+<link rel="stylesheet" href="page.css?v=03a1730a">
 </head>
 <body>
 <div id="page"><div class="wrap">
@@ -94,7 +94,7 @@
 </div>
 <p id="wait" role="status" hidden></p>
 <div class="under"><div class="acts">
-<button id="next" type="button"></button></div></div>
+<button id="back" type="button" hidden></button><button id="next" type="button"></button></div></div>
 </section>
 <aside><h3>In this video</h3><button id="parts" type="button" aria-expanded="false" aria-controls="marks"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M13 9.5h16M13 17h16M13 24.5h16M5.5 9.5h.2M5.5 17h.2M5.5 24.5h.2"/></svg><span><small></small><b></b></span></button><ol id="marks"></ol></aside>
 </div>
@@ -117,10 +117,10 @@
 <script src="stage.js?v=3a622093"></script>
 <script src="upright.js?v=4c14af91"></script>
 <script src="explain.js?v=d286ad7e"></script>
-<script src="errors.js?v=5975d23d"></script>
-<script src="lab.js?v=bfda8e71"></script>
-<script src="review.js?v=5802aef1"></script>
-<script src="way.js?v=9b3547c8"></script>
+<script src="errors.js?v=5589bd12"></script>
+<script src="lab.js?v=e57eb37b"></script>
+<script src="review.js?v=aaee83c2"></script>
+<script src="way.js?v=6e1d8aec"></script>
 <script src="find.js?v=6b1059fd"></script>
 <script>
 {
@@ -181,8 +181,8 @@ const glide=e=>e.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})
 // a new question or program comes into view: its whole section, or on a phone only itself, without the keys above it
 const bring=(section,inner)=>{const e=innerWidth>929?section:inner,t=e.getBoundingClientRect().top;if(t<way.lid()||e===inner&&t>innerHeight*.5)e.scrollIntoView({block:'start'})};
 // what has just come out below something is moved up until it's all to see, but the thing itself stays on the page
-const follow=e=>{const r=e.getBoundingClientRect(),by=Math.min(r.bottom-innerHeight+20,r.top-way.lid()-12);if(by>0)scrollBy({top:by,behavior:calm()?'auto':'smooth'})};
-const at=(c,t)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,t);v.play().catch(()=>{})}else go(t);glide(shell)},visit=(c,i)=>at(c,c.marks[i][0]+.05),watch=i=>visit(cur,i); // a moment, or a part, of any chapter
+const follow=(e,top=e)=>{const by=Math.min(e.getBoundingClientRect().bottom-innerHeight+20,top.getBoundingClientRect().top-way.lid()-12);if(by>0)scrollBy({top:by,behavior:calm()?'auto':'smooth'})};
+const at=(c,t)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,t);v.play().catch(()=>{})}else go(t);glide(shell)}; // a moment of any chapter
 const next=()=>{const k=D[D.indexOf(cur)+1];location.hash=`chapter-${k.n}`;show(k.n,0);v.play().catch(()=>{});scrollTo({top:0})};
 // the keys of a quiz: as few rows as there's room for, all about equally long
 const rows=()=>{const K=$('#qkeys'),n=K.children.length,k=innerWidth>620?45:41;if(n&&K.clientWidth)K.style.setProperty('--n',Math.ceil(n/Math.ceil(n/Math.floor((K.clientWidth+9)/k))))};addEventListener('resize',rows);
@@ -208,12 +208,12 @@ function quiz(i,focus){
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
       w.append(el('b',(ok?'That’s right':'Not quite')+(q.hard?ok?', and that was a hard one.':'. That was a hard one.':!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
       const more=!ok?t===q?m?'It’s the only one left, so try it once more.':'One more question about this.':m?'It comes back at the end, until you get it right.':'Another question about this comes at the end.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
-      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),explain.link(()=>explain.quiz(z,O,pick)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g);if(now&&t)later(()=>follow(ans),60)};
+      g.append(way.key(cur,q.at,`question ${i+1}`),explain.link(()=>explain.quiz(z,O,pick)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g);if(now&&t)later(()=>follow(ans,B.find(b=>b.className!=='rest')),60)};
     opts.append(...B);ans.append(opts,say);box.append(ask,ans);if(solved(q))reveal(A[z.k]);else keys();if(focus)setTimeout(()=>p.focus({preventScroll:true}));
   }else{
     const miss=L.filter(x=>late[x.k]),f=N-miss.length,on=way.on('quiz'),g=el('div',null,'qgo');
     const h=el('p',`All ${N} right`,'big');h.tabIndex=-1;h.style.outline='0';box.append(h,el('p',miss.length?`${f||'None'} of them on the first try. These parts of the video explain the ${miss.length>1?'others':'other one'}:`:'Every one of them on the first try.','ask'));
-    if(miss.length){const o=el('ol');for(const at of new Set(miss.map(x=>x.at))){const li=el('li'),b=btn(null,'',()=>watch(at));b.append(el('time',clock(cur.marks[at][0])),el('span',cur.marks[at][1]));li.append(b);o.append(li)}box.append(o)}
+    if(miss.length){const o=el('ol');for(const at of new Set(miss.map(x=>x.at))){const li=el('li'),b=btn(null,'',e=>way.part(cur,at,e.currentTarget,'your result'));b.append(el('time',clock(cur.marks[at][0])),el('span',cur.marks[at][1]));li.append(b);o.append(li)}box.append(o)}
     box.append(el('p','A few of these questions come back some days later, above the video, so that you don’t forget them.'));
     if(on)g.append(on);g.append(btn('Start over','',over));box.append(g);keys();if(focus)setTimeout(()=>h.focus({preventScroll:true}));
   }
@@ -258,16 +258,16 @@ const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(mom
     if(on?.i===i){const L=PANELS(on.X.items,u);return WORDS({n:cur.n,title:cur.title,head:s.sc.head,ask:ABOUT(L,s.sc.head||cur.title),text:L.map(x=>x.text).join('\n\n'),said:cur.lines.filter(l=>l[3]===i).map(l=>l[2]).join(' ')})}}
   return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
 talk.title=`Opens Google in a new tab, with ${SAFARI?'the code in the video':'a picture of the video as it stands'}`;talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
-const way=WAY({el,btn,sign,store,calm,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),again:()=>go(0),place:()=>place(),hush:()=>v.pause(),leave:async()=>{if(!full())return;await fill(false);await new Promise(ok=>setTimeout(ok,120))}});
+const way=WAY({el,btn,sign,store,calm,clock,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),video:v,time:()=>v.readyState?v.currentTime:want,go:(t,play)=>go(t,play),at,show:(n,t)=>show(n,t),place:()=>place(),hush:()=>v.pause(),leave:async()=>{if(!full())return;await fill(false);await new Promise(ok=>setTimeout(ok,120))}});
 const find=FIND({el,btn,clock,at,chapters:()=>D});
-const review=REVIEW({el,btn,rich,paint,sign,icon,store,calm,clock,solved,explain,lid:way.lid,follow,first:good,missed:q=>late[q.k],chapters:()=>D,watch:visit});
-const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,visit,chapters:()=>D,lab:()=>lab});
-const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,explain,errors,bring,lid:way.lid,on:way.on,cur:()=>cur});
+const review=REVIEW({el,btn,rich,paint,sign,icon,store,calm,clock,solved,explain,lid:way.lid,follow,first:good,missed:q=>late[q.k],chapters:()=>D,watch:way.key});
+const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,part:way.part,chapters:()=>D,lab:()=>lab});
+const lab=LAB({el,btn,soft,rich,sign,RUST,store,calm,win,explain,errors,watch:way.key,bring,lid:way.lid,on:way.on,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop+=b.getBoundingClientRect().top-m.getBoundingClientRect().top-m.clientHeight/3;$('#parts small').textContent=`Part ${i+1} of ${B.length}`;$('#parts b').textContent=i?cur.marks[i][1]:'Start'}
   if(!v.paused&&t>(cur.marks[i][0]+(cur.marks[i+1]?.[0]??cur.dur))/2)way.saw(cur,i);
-  seekbar(t);talk.aim();if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
-  if(Math.abs(t-said)>4){said=t;const s=store.get();store.set({last:cur.n,at:{...s.at,[cur.n]:Math.round(t*100)/100},when:{...s.when,[cur.n]:Date.now()}})}};
+  way.pass(t);seekbar(t);talk.aim();if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
+  if(Math.abs(t-said)>4&&!way.away()){said=t;const s=store.get();store.set({last:cur.n,at:{...s.at,[cur.n]:Math.round(t*100)/100},when:{...s.when,[cur.n]:Date.now()}})}};
 async function whole(c){ // the server can't jump inside this file: load all of it, then jump
   if(c.busy)return;c.busy=true;const wait=$('#wait');wait.hidden=false;try{const r=await fetch(source(c));if(!r.ok)throw 0;const size=+r.headers.get('content-length')||0,parts=[];let n=0;for(const rd=r.body.getReader();;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(c!==cur)return;wait.textContent=`Loading ${Math.round(n/1e6)}${size?` of ${Math.round(size/1e6)}`:''} MB`}
     if(c===cur){const play=soon||!v.paused;soon=false;want=want||v.currentTime;v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));if(play)v.play().catch(()=>{});wait.hidden=true}}catch{if(c===cur)failed()}finally{c.busy=false}}
@@ -276,7 +276,7 @@ v.addEventListener('error',()=>{if(cur&&v.src.startsWith('http'))whole(cur);else
 v.addEventListener('loadedmetadata',()=>{if(cur&&v.src.startsWith('http')&&(!v.seekable.length||v.seekable.end(0)<cur.dur-5))return whole(cur);if(want)v.currentTime=want;want=0});v.addEventListener('timeupdate',()=>tick());v.addEventListener('seeked',()=>tick());
 // The buttons do what Space and the arrow keys do. While the whole file is still loading, a press on play counts for later
 const hand=()=>{const on=soon||!v.paused;for(const b of document.querySelectorAll('[data-do=play]')){b.toggleAttribute('data-on',on);b.setAttribute('aria-label',on?'Pause':'Play')}if(on)shell.setAttribute('data-begun','')};
-for(const e of['play','pause','ended','emptied'])v.addEventListener(e,hand);v.addEventListener('ended',()=>way.over(true));for(const e of['play','seeking','emptied'])v.addEventListener(e,()=>way.over(false));
+for(const e of['play','pause','ended','emptied'])v.addEventListener(e,hand);v.addEventListener('ended',()=>way.over(true));for(const e of['play','emptied'])v.addEventListener(e,()=>way.over(false));v.addEventListener('seeking',way.moved);
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(cur)({back:()=>leap(-10),play:press,ahead:()=>leap(10)})[b.dataset.do]()};
 $('#cc').onclick=()=>{caps(!cc);store.set({cc})};
 $('#speed').onchange=e=>{v.playbackRate=v.defaultPlaybackRate=+e.target.value;store.set({speed:e.target.value})};
@@ -342,7 +342,7 @@ const make=i=>{const s=list[i],root=el('div',null,'stage');root.style.cssText=`w
 const moment=()=>{const t=v.readyState?want||v.currentTime:want;if(v.paused||v.seeking||v.readyState<3){last=null;return t}const p=performance.now();if(!last){last={t,p};return t}let g=last.t+(p-last.p)/1000*v.playbackRate;const d=t-g;g+=Math.abs(d)>.15?d:d*.08;last={t:g,p};return g};
 // the scene at the moment t of the chapter, the moment in it, and how long it is. A video that hasn't been started shows no scene that is just coming or going. At the end: what to remember stays
 const here=t=>{const L=list||cur.marks.map(([a],k)=>({a,b:cur.marks[k+1]?.[0]??cur.dur}));let i=L.findIndex(s=>t<s.b);if(i<0)i=L.length-1;const{a,b}=L[i],u=t-a;const wait=!shell.hasAttribute('data-begun');return{i,u:v.paused&&(wait||!i)&&u<2.6?2.6:wait||i===L.length-1?Math.min(u,b-a-.32):u,of:b-a}};
-const paint_=()=>{const t=moment(),{i,u:at}=here(t);
+const paint_=()=>{const t=moment(),{i,u:at}=here(t);way.pass(t);
   if(on?.i!==i){const was=on;if(ahead&&ahead.i!==i){ahead.root.remove();ahead=null}on=ahead||make(i);ahead=null;on.root.style.visibility='';was?.root.remove()}
   const s=list[i],u=t-s.a,left=s.b-t;on.X.run(at);
   // the next scene is made ready while nothing moves in this one

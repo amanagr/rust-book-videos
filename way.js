@@ -2,7 +2,7 @@
 // way.js : how far somebody is, shown on the key of each chapter and in the bar above the exercises, and what comes next. The page calls WAY with its helpers.
 // In the store, seen holds: chapter -> the parts of its video that were played, one bit for each. The rest follows from quiz, guess and fixed
 const WAY = h => {
-  const { el, btn, store, calm } = h, $ = s => document.querySelector(s), bar = $('#here'), path = $('#path'), after = $('#after');
+  const { el, btn, store, calm, video } = h, $ = s => document.querySelector(s), bar = $('#here'), path = $('#path'), after = $('#after'), back = $('#back');
   const KINDS = ['video', 'quiz', 'run', 'fix'], AT = { video: '.screen', quiz: '#quiz', run: '#run', fix: '#fix' };
   let seen = {}, whole = null;
   const bits = n => { let k = 0; for (; n; n &= n - 1) k++; return k };
@@ -52,12 +52,13 @@ const WAY = h => {
     const t = parseFloat(getComputedStyle(bar).top || 0); bar.classList.toggle('stuck', scrollY > 0 && bar.getBoundingClientRect().top <= t + .5);
     const line = innerHeight * .42; let at = 'video'; for (const k of KINDS.slice(1)) { const e = $(AT[k]); if (!e.hidden && e.getBoundingClientRect().top < line) at = k }
     for (const a of path.children) if (a.dataset.to === at) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    if (trip && gone()) video.paused ? end() : offer();
   };
   let due = 0; const soon = () => { due ||= requestAnimationFrame(() => { due = 0; look() }) }; addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
   new ResizeObserver(() => { document.documentElement.style.setProperty('--lid', lid() + 'px'); soon() }).observe(bar);
   // to one of the four. The programs come a moment after the chapter. The voice doesn't go on while somebody works on something else
   const to = async (k, focus) => {
-    if (k !== 'video') h.hush();
+    if (k !== 'video') { h.hush(); end() }
     if (k === 'run' || k === 'fix') await h.parts(); const e = $(AT[k]); if (e.hidden) return; await h.leave(); glide(e);
     if (focus) e.querySelector('.ask,.big')?.focus({ preventScroll: true });
   };
@@ -69,17 +70,49 @@ const WAY = h => {
     const c = h.cur(), f = far(c), i = KINDS.indexOf(from), k = [...KINDS.slice(i + 1), ...KINDS.slice(1, Math.max(i, 1))].find(k => f[k][1] && !full(f[k])), D = h.chapters(), next = D[D.indexOf(c) + 1];
     return k ? btn(words(k, f[k]), 'go on', () => to(k, true)) : next ? btn(`Next: ${next.short}`, 'go on', h.next) : null;
   };
-  // the end of a video
+  // the end of a video, or of the one part that somebody wanted to see
   const over = yes => {
-    if (after.hidden === !yes) return; after.hidden = !yes; if (!yes) { after.replaceChildren(); return h.place() } const c = h.cur(), D = h.chapters(), next = D[D.indexOf(c) + 1], go = on('video'), again = btn('Watch it again', '', h.again);
-    after.replaceChildren(...[again, go, next && go && !go.textContent.startsWith('Next') && btn(`Next: ${next.short}`, 'on', h.next)].filter(Boolean)); h.place();
+    if (after.hidden === !yes) return; after.hidden = !yes; if (!yes) { after.replaceChildren(); return h.place() }
+    const c = h.cur(), D = h.chapters(), next = D[D.indexOf(c) + 1], one = trip && !trip.free, go = trip ? label(btn('', 'go', home)) : on('video'), again = btn('Watch it again', '', () => h.go(one ? trip.a : 0));
+    after.replaceChildren(...[again, go, one ? trip.b < c.dur - 1 && btn('Go on watching', 'on', () => video.play().catch(() => { })) : next && go && !go.textContent.startsWith('Next') && btn(`Next: ${next.short}`, 'on', h.next)].filter(Boolean)); h.place();
   };
+
+  // ---------- "Watch this part": the video stops where the part ends, and leads back to the key that asked for it. Then the video stands where it stood before, too.
+  // trip: that key, y: where it was on the screen, box, word: what it belongs to, from: [the chapter, the moment, was it ever started] before, c, a, b: the part, near: its end is close,
+  // free: the video went on past the end, so from here on it's watched like any other time
+  let trip = null; const BOX = { quiz: 'the quiz', run: 'the programs', fix: 'the programs', review: 'the review', errors: 'your errors' };
+  const gone = () => !trip.key.isConnected; // somebody went back without the key, and there's another question now
+  const label = b => { const w = gone() ? BOX[trip.box.id] : trip.word; b.replaceChildren(el('span', 'Back to '), el('b', w)); b.setAttribute('aria-label', `Back to ${w}`); b.dataset.home = ''; return b };
+  const offer = () => { back.hidden = !trip; if (trip) label(back) };
+  const part = (c, i, key, word) => {
+    const from = trip && !trip.free ? trip.from : [h.cur(), h.time(), after.closest('[data-begun]')];
+    trip = { key, box: key.closest('section'), word, from, c, y: key.getBoundingClientRect().top, a: c.marks[i][0] + .05, b: (c.marks[i + 1]?.[0] ?? c.dur) - .5 }; over(false); h.at(c, trip.a); offer();
+  };
+  // the clock of the video. Half a second before the next part, the voice is silent and the picture is still whole
+  const pass = t => {
+    if (!trip || trip.free || video.paused) return; if (t < trip.b) return trip.near = !video.seeking && t > trip.b - 3;
+    if (!trip.near || t > trip.b + 2) return trip.free = true;
+    trip.near = false; video.pause(); const r = after.parentNode.getBoundingClientRect(); if (gone() && (r.bottom < lid() || r.top > innerHeight)) return end();
+    if (t > trip.b + .3) video.currentTime = trip.b; over(true);
+    const f = document.activeElement; if (!f || f === document.body || f === trip.key || f.closest('#player')) after.querySelector('.go').focus({ preventScroll: true });
+  };
+  // the way there is over
+  const end = () => { const T = trip; trip = null; if (!T) return; offer(); over(false); if (!T.free && video.paused && h.cur() === T.from[0]) { if (!T.from[2]) after.closest('[data-begun]')?.removeAttribute('data-begun'); h.go(Math.min(T.from[1], T.c.dur - .2), false) } };
+  const home = async () => {
+    const T = trip, [c, t] = T.from; h.hush(); await h.leave(); end();
+    if (!T.free && h.cur() !== c) { location.hash = `chapter-${c.n}`; h.show(c.n, t); await h.parts() }
+    if (!T.key.isConnected) return glide(T.box);
+    scrollBy({ top: T.key.getBoundingClientRect().top - T.y, behavior: calm() ? 'auto' : 'smooth' }); (T.key.closest('.qgo')?.querySelector('.go') || T.key).focus({ preventScroll: true });
+  };
+  back.onclick = home;
+  // the key itself. On a phone, it doesn't name the time
+  const key = (c, i, word) => { const b = btn('Watch this part', '', () => part(c, i, b, word)); b.append(el('span', `, ${h.clock(c.marks[i][0])}`)); b.dataset.part = ''; return b };
   after.onclick = after.ondblclick = after.onpointerdown = e => e.stopPropagation();
   // the end of a chapter: the way to its neighbours
   const turn = c => {
     const D = h.chapters(), i = D.indexOf(c), key = (d, word, cls) => { const a = el('a', null, cls), b = el('b', d.n); a.href = `#chapter-${d.n}`; a.append(b, el('small', word), el('span', d.title)); a.onclick = () => scrollTo({ top: 0 }); return a };
     $('#turn').replaceChildren(...[D[i - 1] && key(D[i - 1], 'Previous chapter', ''), D[i + 1] && key(D[i + 1], 'Next chapter', 'to')].filter(Boolean));
   };
-  const show = c => { $('#here>b').textContent = c.n; over(false); turn(c); paint(); soon() };
-  return { start, show, paint, saw, on, over, to, lid, soon };
+  const show = c => { if (trip && trip.c !== c) { trip = null; offer() } $('#here>b').textContent = c.n; over(false); turn(c); paint(); soon() };
+  return { start, show, paint, saw, on, to, lid, soon, part, key, pass, over, away: () => !!trip && !trip.free, moved: () => { if (!trip || Math.abs(video.currentTime - trip.b) > .01) over(false) } };
 };

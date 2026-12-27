@@ -133,7 +133,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .under{margin-top:12px}
 .acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px 12px}
 #next,.on{display:inline-flex;align-items:center;gap:10px}
-#next[hidden]{display:none}
+#next[hidden],#back:not([hidden])~#next{display:none}
+/* the way back to the question that led to a part of the video. On a phone, this key only names it */
+#back{display:inline-flex;align-items:center}
+#back[hidden]{display:none}
+#back::before,#after [data-home]::before{content:'';flex:none;width:8px;height:8px;margin:0 9px 0 1px;border:solid;border-width:0 0 2.6px 2.6px;transform:rotate(45deg)}
+[data-home] span{white-space:pre}[data-home] b{display:inline-block}
+@media(max-width:620px){#back span,[data-part] span{display:none}#back b::first-letter{text-transform:uppercase}}
+@media(min-width:381px){#after [data-home]::before{display:none}}
+@media(max-width:380px){.acts>*{padding:0 11px}#after{gap:8px}#after button{padding:0 10px}#after [data-home]{display:inline-flex;align-items:center}#after [data-home] span{display:none}#after [data-home] b::first-letter{text-transform:uppercase}}
 #next::after,.on::after{content:'';flex:none;width:8px;height:8px;margin-left:-2px;border:solid;border-width:2.6px 2.6px 0 0;transform:rotate(45deg)}
 /* the parts of the video. Beside the picture the list is as high as the player. Below it, it's one line that opens */
 aside{position:relative;background:var(--ink);border-radius:18px;padding:16px 10px 10px}

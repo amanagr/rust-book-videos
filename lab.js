@@ -19,7 +19,7 @@ const LAB_TESTS = out => {
 };
 
 const LAB = h => {
-  const { el, btn, rich, sign, RUST, store, clock } = h;
+  const { el, btn, rich, sign, RUST, store } = h;
   // The public page may send code to the Rust Playground, which compiles it. A page inside Claude may not: there, the answers come from lab/chNN.known.json
   const PLAY = document.querySelector('meta[name=playground]')?.content;
   const PUBLIC = 'https://amanagr.github.io/rust-book-videos/', GROUND = 'https://play.rust-lang.org/';
@@ -176,7 +176,7 @@ const LAB = h => {
     const out = el('div', null, 'out'); out.setAttribute('role', 'region'); out.setAttribute('aria-label', 'Result');
     let busy = false, last = null, shown = 0, seen = false;
     const ed = editor(given ?? typed.get(x.k) ?? x.code, `Code of exercise ${i + 1}`, { input: s => { typed.set(x.k, s === x.code ? null : s); again.hidden = s === x.code; out.classList.add('old'); links() }, run: () => go() });
-    const run = btn(PLAY ? 'Run' : 'Check', 'go', () => go()), again = btn('Start over', '', () => { ed.set(x.code); first() }), hint = btn('', '', () => help()), watch = btn(`Watch this part, ${clock(c.marks[x.at][0])}`, '', () => h.watch(x.at)), tools = el('div', null, 'qgo'), notes = el('div', null, 'notes');
+    const run = btn(PLAY ? 'Run' : 'Check', 'go', () => go()), again = btn('Start over', '', () => { ed.set(x.code); first() }), hint = btn('', '', () => help()), watch = h.watch(c, x.at, `program ${i + 1}`), tools = el('div', null, 'qgo'), notes = el('div', null, 'notes');
     for (const b of [run, hint, again]) b.onmousedown = e => e.preventDefault(); // the cursor stays in the code
     again.hidden = ed.code === x.code; const told = h.explain.link(() => h.explain.fix(x, ed.code, last?.code === ed.code ? last.r : ed.code === x.code ? x.first : null, is(x) && (typed.get(x.k) == null || last?.code === ed.code && last.r.kind === 'right')));
     tools.append(run, hint, again, watch, told);
@@ -264,7 +264,7 @@ const LAB = h => {
     const keys = () => { const n = L.filter(y => state(y) === 'ok').length, m = L.filter(said_).length; head(RUN, L, i, j => predict(j, true), state, 'Program', m ? n === N ? `All ${N} predicted right` : `${n} of ${N} predicted right` : N > 1 ? `${N} programs to predict` : 'A program to predict') };
     const p = rich(el('p', null, 'ask'), x.tests ? 'What happens when you run `cargo test`?' : 'What happens when you run this?'); p.tabIndex = -1;
     const left = el('div', null, 'fleft'), right = el('div', null, 'fright'), ask = el('div', null, 'ftask'); ask.append(section(c)(x.at, x.hard), p);
-    const code = listing(x.code), row = n => code.children[n - 1], watch = btn(`Watch this part, ${clock(c.marks[x.at][0])}`, '', () => h.watch(x.at)); left.append(code);
+    const code = listing(x.code), row = n => code.children[n - 1], watch = h.watch(c, x.at, `program ${i + 1}`); left.append(code);
     const g = { say: null, text: '', line: null }, tap = touch.matches ? 'Tap' : 'Click';
 
     // before: the choices, and what belongs to the chosen one

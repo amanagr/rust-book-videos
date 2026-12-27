@@ -21,7 +21,7 @@ This is an unofficial companion. The pictures, the spoken words and the question
 It's a plain web page without a build step. To try a change, serve this folder with any web server, for example `npx serve`.
 
 - `index.html`: the page, with the player and the quiz. `page.css` is its look.
-- `way.js`: the lights on the keys, the bar with the four parts of a chapter, and what comes next.
+- `way.js`: the lights on the keys, the bar with the four parts of a chapter, what comes next, and the way from a question to its part of the video and back.
 - `find.js`: the search over everything the voice says.
 - `scenes/chNN.js`: what a chapter says and draws, scene by scene. `at('some words')` is the moment the voice says them, and `scenes/chNN.json` holds the time of every word.
 - `stage.js`, `stage.css`: draw a scene for a given moment. `upright.js` arranges the same things for a phone.

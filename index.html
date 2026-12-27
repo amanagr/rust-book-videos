@@ -135,7 +135,7 @@ button svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:ro
 .end li button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:10px 16px;text-align:left;line-height:1.3}
 .end time{color:var(--lamp);font-variant-numeric:tabular-nums}
 .from{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;font-size:16px;font-weight:600;color:var(--lamp)}
-.from b{padding:1px 10px 2px;border-radius:8px;background:#FF8F70;color:var(--ink);font-size:15px}
+.from b{padding:1px 10px 2px;border-radius:8px;background:#FF8F70;color:var(--ink);font-size:15px}.from .hard{background:var(--key)}
 .back{font-weight:600}
 .win{position:fixed;inset:0;z-index:9;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:var(--key);color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
 .win>i{position:absolute;left:50%;top:66%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(#FFC933 0 10deg,#FFD76B 10deg 20deg)}
@@ -309,7 +309,7 @@ function quiz(i,focus){
   const L=cur.quiz,n=cur.n,N=L.length,q=L[i],box=el('div',null,q?'qbody':'end');row=line(L);
   const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();quiz(0,true)};
   const keys=()=>{const K=$('#qkeys'),was=new Map([...K.children].map(e=>[e.dataset.k,[e.offsetLeft,e.offsetTop]])),r=L.filter(solved).length,m=L.filter(missed).length;
-    $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`;
+    $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`+(L.some(x=>x.hard)?`, the last ${L.filter(x=>x.hard).length} are very advanced`:'');
     K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}`);if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));
     if(!calm())for(const e of K.children){const p=was.get(e.dataset.k);if(!p)continue;const x=p[0]-e.offsetLeft,y=p[1]-e.offsetTop;if(!x&&!y)continue;const far=e.dataset.k===q?.k;if(far)e.style.zIndex=1;
       e.animate([{transform:`translate(${x}px,${y}px)`},...far?[{transform:`translate(${x/2}px,${y/2-30}px) scale(1.18)`}]:[],{transform:'none'}],{duration:far?620:420,easing:far?'ease-in-out':'cubic-bezier(.3,1.2,.5,1)'})}};
@@ -317,15 +317,15 @@ function quiz(i,focus){
     const again=missed(q),m=again?tries[q.k]||1:0,z=q.alt&&(again?m%2:!good(q)&&good(q.alt))?q.alt:q,O=z.opts.map((_,j)=>j); // m: how often it was missed so far. z: the version on show. O: the order of its options
     if(again&&A[z.k]!=null||round[n])do O.sort(()=>Math.random()-.5);while(z.opts.length>1&&O.indexOf(z.right)===z.right);
     const ask=el('div'),say=el('div'),p=rich(el('p',null,'ask'),z.ask),ans=el('div'),opts=el('div',null,'opts'),sec=cur.marks[q.at][2],from=el('p',null,'from');p.tabIndex=-1;
-    if(sec)from.append(el('span',sec));if(again)from.append(el('b',m>1?'Another chance':'Second chance'),el('span','If you miss it, it comes back at the end.'));
-    if(sec||again)ask.append(from);ask.append(p);if(z.code)ask.append(paint(z.code));say.setAttribute('role','status');
+    if(sec)from.append(el('span',sec));if(q.hard)from.append(el('b','Very advanced','hard'));if(again)from.append(el('b',m>1?'Another chance':'Second chance'),el('span','If you miss it, it comes back at the end.'));
+    if(sec||again||q.hard)ask.append(from);ask.append(p);if(z.code)ask.append(paint(z.code));say.setAttribute('role','status');
     let shut=false;const later=(f,ms)=>setTimeout(()=>{if(box.isConnected)f()},ms);
     const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;if(!ok){late[q.k]=Date.now();tries[q.k]=m+1}save();reveal(j,true);
       if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok)later(()=>{row=line(L);keys()},700)});
       b.append(el('i','ABCD'[at]),rich(el('span'),z.opts[j]));return b});
     const reveal=(pick,now)=>{shut=true;keys();const ok=pick===z.right;B.forEach((b,at)=>{const j=O[at],k=j===z.right?'ok':j===pick?'no':'';b.className=k||'rest';b.tabIndex=-1;b.setAttribute('aria-disabled','true');if(k)b.firstChild.replaceChildren(sign(k))});
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
-      w.append(el('b',(ok?'That’s right':'Not quite')+(!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
+      w.append(el('b',(ok?'That’s right':'Not quite')+(q.hard?ok?', and that was a hard one.':'. That was a hard one.':!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
       const more=!ok?t===q?m?'It’s the only one left, so try it once more.':'One more question about this.':m?'It comes back at the end, until you get it right.':'Another question about this comes at the end.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
       g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g)};
     opts.append(...B);ans.append(opts,say);box.append(ask,ans);if(solved(q))reveal(A[z.k]);else keys();if(focus)setTimeout(()=>p.focus({preventScroll:true}));

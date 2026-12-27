@@ -28,7 +28,8 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `review.js`: brings questions back some days later.
 - `errors.js`, `errors.json`: the collection of the compiler's errors, and the words and examples in it.
 - `explain.js`: the links to Google, and the questions that go with them.
-- `google.html`: opens for a moment on the way from a video to Google. It draws that moment once more, makes a picture file of it (`shot.js`), and sends it to Google Lens.
+- `google.html`: opens for a moment on the way from a video to Google. It finds the picture of that moment and goes on to Google Lens, which fetches the picture by its address.
+- `shots/`: these pictures. Every moment of a video at which nothing moves has two, one for a computer and one for a phone. `shots/chNN.json` says which picture belongs to which moment, and what to ask about it.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.
 
 Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, and `t` gives a wide view.

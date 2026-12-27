@@ -9,20 +9,8 @@ const GOOGLE = parts => {
   return 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text()).replace(/%20/g, '+');
 };
 
-// What's in the picture at the moment u of a scene: the code, panel by panel, from top to bottom, then what's in the terminal, and then what the compiler says
-const PANELS = (items, u) => {
-  const now = items.filter(x => u >= x.a && u < x.b), kind = file => /^(output|terminal|the (folder|project|text)|standard error|contents|you type|what the panic|\{:)/i.test(file) ? 'text' : /python|^C\+\+$|cargo\.(toml|lock)|\.yml/i.test(file) ? 'other' : 'rust';
-  const code = now.filter(x => x.kind === 'code').sort((a, b) => !!a.term - !!b.term || a.y - b.y || a.x - b.x).map(x => ({ kind: x.term ? 'terminal' : kind((x.file || '').trim()), text: x.ls.map(l => l.sub.filter(([a]) => u >= a).at(-1)?.[1] ?? l.s).join('\n').replace(/^\n+|\s+$/g, '') }));
-  return [...code, ...now.filter(x => x.kind === 'err').map(x => ({ kind: 'error', text: x.lines.join('\n') }))];
-};
-// The question that goes with the picture
-const ABOUT = panels => {
-  const has = k => panels.some(x => x.kind === k);
-  return has('rust') || has('other') ? `Explain this ${has('other') ? '' : 'Rust '}code in detail, line by line${has('error') ? ', and the error' : ''}` : has('terminal') ? 'Explain in detail what happens in this terminal' : 'Explain this picture about Rust in detail';
-};
-
 const EXPLAIN = h => {
-  // Google takes a picture only from a form, and on claude.ai a page may open links, but not send forms. So the link below the video leads to a small page on the public site: it draws the same picture again, and sends it to Google
+  // Google fetches a picture by its address. On the public site lies one for every moment of the videos. The link below the video leads to a small page there, which finds the right one and goes on to Google with it
   const SENDER = 'google.html';
   // get makes the address. It's made again at the moment when somebody is about to use the link, because the code or the picture may be another one by then
   const link = get => { const a = h.el('a', 'Explain with Google', 'tell'); a.aim = () => { a.href = get() }; a.target = '_blank'; a.rel = 'noopener noreferrer'; for (const e of ['pointerdown', 'focus', 'click']) a.addEventListener(e, a.aim); a.aim(); return a };

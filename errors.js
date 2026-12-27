@@ -24,9 +24,11 @@ const ERRORS = h => {
     for (const k in data.run) if (s.guess?.[k]?.say === 'compile') add('run', k, data.run[k][2]);
     for (const L of M.values()) L.sort(order); return M;
   };
+  // The programs of the course that have this error at the start, each with its key at the end. The first one belongs to the part of the video that is about it
+  const has = id => ['fix', 'run'].flatMap(kind => Object.entries(data[kind]).filter(([, v]) => v[2].includes(id)).map(([k, v]) => [kind, ...v, k])).sort(order);
   // The compiler said this about something that somebody typed
   const seen = (k, text) => ready.then(() => {
-    if (!data) return; const s = store.get(), T = s.trying || {}, has = [...(data.fix[k]?.[2] || []), ...(s.met?.[k] || []), ...(T[k] || [])], L = ERRORS_IN(text, data.list).filter(id => !has.includes(id));
+    if (!data) return; const s = store.get(), T = s.trying || {}, old = [...(data.fix[k]?.[2] || []), ...(s.met?.[k] || []), ...(T[k] || [])], L = ERRORS_IN(text, data.list).filter(id => !old.includes(id));
     if (L.length) store.set({ trying: { ...T, [k]: [...(T[k] || []), ...L] } });
   });
 
@@ -35,11 +37,12 @@ const ERRORS = h => {
     const b = el('div', null, 'e-body'), t = el('div', null, 'e-text'), acts = el('div', null, 'qgo');
     t.append(rich(el('p'), x.means || x.text)); if (x.helps) t.append(el('p', 'What helps', 'tag'), rich(el('p'), x.helps));
     if (L) {
-      const p = el('p', null, 'e-in'), [, n, , , at] = L[0], c = h.chapters().find(c => c.n === n);
+      const p = el('p', null, 'e-in');
       if (L.length === 1) p.append('You’ve met it in ', link(place(L[0]), L[0]), '.');
       else { p.append(`You’ve met it in ${L.length} programs.`); for (const n of new Set(L.map(a => a[1]))) L.filter(a => a[1] === n).forEach((a, i) => p.append(i ? ', ' : ` Chapter ${n}: `, link(`${word(a[0])} ${a[2]}`, a))), p.append('.') }
-      t.append(p); if (c) acts.append(btn(`Watch chapter ${n}, ${clock(c.marks[at][0])}`, '', () => h.visit(c, at)));
+      t.append(p);
     }
+    const at = has(x.id)[0], c = at && h.chapters().find(c => c.n === at[1]); if (c) acts.append(btn(`Watch chapter ${c.n}, ${clock(c.marks[at[4]][0])}`, '', () => h.visit(c, at[4])));
     const more = h.explain.pair('Explain it in detail', () => h.explain.error(x, x.bad && ERRORS_WHOLE(x, x.bad))); acts.append(more.b);
     if (coded(x)) { const a = el('a', 'Rust’s page about it', 'e-more'); a.href = `https://doc.rust-lang.org/error_codes/${x.id}.html`; a.target = '_blank'; a.rel = 'noopener'; acts.append(a) }
     t.append(acts, more.box); b.append(t);
@@ -61,7 +64,7 @@ const ERRORS = h => {
         if (opened.has(x.id)) { d.open = true; fill() } d.addEventListener('toggle', () => { if (d.open) { opened.add(x.id); fill() } else opened.delete(x.id) }); list.append(d);
       }
       for (const x of wait) { // the first program that has it. A prediction that was wrong already comes last
-        const P = ['fix', 'run'].flatMap(kind => Object.entries(data[kind]).filter(([, v]) => v[2].includes(x.id)).map(([k, v]) => [kind, ...v, k])).sort(order), at = P.find(a => a[0] === 'fix' || !store.get().guess?.[a[5]]) || P[0], a = link(at[1], at);
+        const P = has(x.id), at = P.find(a => a[0] === 'fix' || !store.get().guess?.[a[5]]) || P[0], a = link(at[1], at);
         a.title = `It waits in ${place(at)}`; a.setAttribute('aria-label', `An error that you haven’t met yet, in ${place(at)}`); keys.append(a);
       }
       if (mine.length) f.append(list); if (wait.length) f.append(keys); box.append(f);

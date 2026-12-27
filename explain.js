@@ -5,14 +5,15 @@
 // For a picture, Google shows an empty page in Safari, but the code as text works there. All browsers on an iPhone are Safari inside, so this asks who made the inside
 const SAFARI = /^Apple/.test(navigator.vendor);
 
-// Google in its AI mode, which answers a question about code. Google's box takes about 2000 characters, so a part in brackets is left out, the last one first, if there's more
+// The normal Google search. Its AI mode answers in more detail, but when a link brings the question along, it can wait for some seconds and then ask if it may go on. Google's box takes about 2000 characters, so a part in brackets is left out, the last one first, if there's more.
+// A minus right before a word tells Google to leave out what has that word, and also turns off the answer from its AI. So the ones in code, as in --release or -5, become another sign that looks the same. Around a name there are no quotes, because Google would look for exactly these words
 const GOOGLE = parts => {
   const P = parts.filter(x => x && (!Array.isArray(x) || x[0])), text = () => P.flat().join('\n\n');
   for (let i = P.length; i-- && text().length > 2000;) if (Array.isArray(P[i])) P.splice(i, 1);
-  return 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text()).replace(/%20/g, '+');
+  return 'https://www.google.com/search?q=' + encodeURIComponent(text().replace(/(^|\s)(--?)(?=[\p{L}\p{N}])/gu, (m, a, b) => a + '\u2011'.repeat(b.length))).replace(/%20/g, '+');
 };
 
-const PLAIN = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, '\''), ME = 'I\'m new to Rust.';
+const PLAIN = s => s.replace(/[“”‘’]/g, '\''), ME = 'I\'m new to Rust.';
 
 // What can be read at the moment u of a scene: the code, panel by panel, from top to bottom, then what's in the terminal, and then what the compiler says. items: everything that the scene draws. pictures.mjs uses this one and the next one, too
 const PANELS = (items, u) => {
@@ -27,12 +28,12 @@ const ABOUT = (panels, topic) => {
 };
 // The same question with the code as text. n: the chapter, title: its name, head: the heading of this part, ask: what ABOUT says, text: the code, said: what the voice says in this part, for one without code
 const WORDS = ({ n, title, head, ask, text, said }) => {
-  const from = `chapter ${n} of The Rust Book`, name = s => `"${PLAIN(s).replace(/"/g, '\'')}"`, part = head && `the part ${name(head)}`;
+  const from = `chapter ${n} of The Rust Book`, name = s => PLAIN(s).replace(/"/g, '\''), end = s => /[.?!]$/.test(s) ? s : s + '.';
   text = text.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, ''); // a panel can still be empty at that moment
   if (/^Explain this picture/.test(ask) && text) ask = text.startsWith('error') ? 'Explain in detail what this error of the Rust compiler means' : 'Explain this output in detail, line by line'; // words to read, but no code
   return GOOGLE(text
-    ? [`${ME} ${ask}. It's from a video about ${from}${head ? ', ' + part : ''}.${text.includes('…') ? ' The sign … stands for something that was left out.' : ''}`, text]
-    : [`${ME} Explain ${head ? `${part} of a video about ${from}` : `what ${from}, ${name(title)}, is about,`} in detail, with small examples in code.`, [said && `This is what the video says there: ${PLAIN(said)}`]]);
+    ? [`${ME} ${ask}. It's from a video about ${from}${head ? `, under the heading: ${end(name(head))}` : '.'}${text.includes('…') ? ' The sign … stands for something that was left out.' : ''}`, text]
+    : [head ? `${ME} Explain this part of a video about ${from} in detail, with small examples in code: ${end(name(head))}` : `${ME} Explain what ${from} (${name(title)}) is about, in detail, with small examples in code.`, [said && `This is what the video says there: ${name(said)}`]]);
 };
 
 const EXPLAIN = h => {

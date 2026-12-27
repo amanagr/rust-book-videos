@@ -27,7 +27,7 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `lab.js`, `lab.css`: the programs to fix, with their editor, and the programs to predict. `lab/chNN.json` holds the programs, and `lab/chNN.known.json` what the compiler says about their likely versions, for when the Playground doesn't answer.
 - `review.js`: brings questions back some days later.
 - `errors.js`, `errors.json`: the collection of the compiler's errors, and the words and examples in it.
-- `explain.js`: the links to Google, and the questions that go with them.
+- `explain.js`: the links to Google, and the questions that go with them. They open the normal search. Google's AI mode waited some seconds on an iPhone, and then asked if it may go on.
 - `google.html`: opens for a moment on the way from a video to Google. It finds the picture of that moment and goes on to Google Lens, which fetches the picture by its address. Safari goes to Google without it, with the code as text, because Google showed an empty page for a picture there.
 - `shots/`: these pictures. Every moment of a video at which nothing moves has two, one for a computer and one for a phone. `shots/chNN.json` says which picture belongs to which moment, and what to ask about it.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.

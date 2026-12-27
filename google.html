@@ -55,7 +55,7 @@ const ready=new Promise(ok=>document.readyState==='complete'?ok():addEventListen
   const img=new Image();img.id='shot';img.alt='The picture from the video';[img.width,img.height]=+P.h>=1350?[819,1024]:[1024,576];img.src=now.picture;$('#here').replaceChildren(img);
   await ready;const words=WORDS({n:c,...now}),to=SAFARI?words:lens;
   // whoever comes back from Google with the browser's Back button isn't sent there again
-  const been=()=>say(SAFARI?'Google got this as text.':'Google got this picture.','',way('Open Google again',to,'first'),...SAFARI?[]:[way('Search with the code as text',words)],course());
+  const been=()=>{if(!img.naturalWidth)img.src=now.picture+'?again';say(SAFARI?'Google got this as text.':'Google got this picture.','',way('Open Google again',to,'first'),...SAFARI?[]:[way('Search with the code as text',words)],course())}; // a picture that was still loading is cut off when the page is left, and Safari only loads it again from another address
   addEventListener('pageshow',e=>{if(e.persisted)been()});
   let back=false;try{back=sessionStorage.getItem('been')===location.hash;sessionStorage.setItem('been',location.hash)}catch{}
   if(back)return been();
@@ -64,6 +64,6 @@ const ready=new Promise(ok=>document.readyState==='complete'?ok():addEventListen
 addEventListener('hashchange',()=>location.reload());
 }
 </script>
-<script src="explain.js?v=1521bb68"></script>
+<script src="explain.js?v=d286ad7e"></script>
 </body>
 </html>

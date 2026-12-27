@@ -14,8 +14,10 @@
 <meta property="og:url" content="https://amanagr.github.io/rust-book-videos/">
 <meta property="og:image" content="https://amanagr.github.io/rust-book-videos/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="playground" content="https://play.rust-lang.org/execute">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="lab.css">
 <style>
 :root{color-scheme:dark;--field:#2C39C9;--ink:#12133A;--key:#FFC933;--mint:#8DF0C6;--lamp:#FFE9B0}
 *{box-sizing:border-box;min-width:0}
@@ -100,13 +102,13 @@ ol{list-style:none;margin:0;padding:0}
 #quiz{grid-column:1/-1;margin-top:26px}
 .qtop{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-bottom:22px}
 .qtop h3{margin:0;font-size:26px}
-#qkeys{display:flex;flex-wrap:wrap;gap:9px}
-#qkeys button{position:relative;width:44px;padding:0;font-size:19px;border-radius:11px;box-shadow:0 5px 0 rgba(7,7,28,.55)}
-#qkeys .ok,.opts .ok{background:var(--mint);color:var(--ink);box-shadow:0 5px 0 #4a9f7e}
-#qkeys .no,.opts .no{background:#FF8F70;color:var(--ink);box-shadow:0 5px 0 #a9503a}
-#qkeys [aria-current]{outline:3px solid var(--key);outline-offset:3px}
-#qkeys [aria-current]:not(.ok,.no){background:var(--key);color:var(--ink);box-shadow:0 5px 0 #a17c12;outline:0}
-#qkeys svg{position:absolute;right:-6px;top:-7px;width:19px;height:19px;padding:3px;border-radius:50%;background:var(--ink);color:#fff}
+.keys{display:flex;flex-wrap:wrap;gap:9px}
+.keys button{position:relative;width:44px;padding:0;font-size:19px;border-radius:11px;box-shadow:0 5px 0 rgba(7,7,28,.55)}
+.keys .ok,.opts .ok{background:var(--mint);color:var(--ink);box-shadow:0 5px 0 #4a9f7e}
+.keys .no,.opts .no{background:#FF8F70;color:var(--ink);box-shadow:0 5px 0 #a9503a}
+.keys [aria-current]{outline:3px solid var(--key);outline-offset:3px}
+.keys [aria-current]:not(.ok,.no){background:var(--key);color:var(--ink);box-shadow:0 5px 0 #a17c12;outline:0}
+.keys svg{position:absolute;right:-6px;top:-7px;width:19px;height:19px;padding:3px;border-radius:50%;background:var(--ink);color:#fff}
 .qbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 40px;align-items:start}
 .ask{font-size:24px;line-height:1.3;font-weight:600;max-width:none;outline:0}
 code,pre{font-family:Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none}
@@ -166,7 +168,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 @media(max-width:1100px){pre{font-size:14.5px}}
 @media(max-width:900px){main,.low,.qbody{grid-template-columns:minmax(0,1fr)}#quiz{order:1;margin-top:18px}aside{order:2}.ask{font-size:21px}pre{font-size:13.5px;padding:15px 16px 17px}#marks{max-height:320px!important}#text{columns:1}.wrap{padding:22px 16px 48px}}
 @media(max-width:820px){nav{display:flex;gap:10px;margin:10px -16px 12px;padding:8px 16px 14px;overflow-x:auto;scrollbar-width:none}nav a{flex:0 0 104px}}
-@media(max-width:620px){.wrap{display:flex;flex-direction:column;padding-top:16px}header{display:contents}h1{font-size:min(28px,5.6vw)}nav{margin-top:6px}#intro{order:1;margin-top:34px}footer{order:2;margin-top:22px}#recap li{font-size:18px}.qtop{display:grid;grid-template-columns:auto 1fr;gap:12px 16px}#qkeys{order:1;grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 7px}#qkeys button{width:100%}}
+@media(max-width:620px){.wrap{display:flex;flex-direction:column;padding-top:16px}header{display:contents}h1{font-size:min(28px,5.6vw)}nav{margin-top:6px}#intro{order:1;margin-top:34px}footer{order:2;margin-top:22px}#recap li{font-size:18px}.qtop{display:grid;grid-template-columns:auto 1fr;gap:12px 16px}.keys{order:1;grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 7px}.keys button{width:100%}}
 /* the wide view: a slim row of chapters, then the video from edge to edge */
 @media(min-width:621px){
 .wide header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -238,7 +240,8 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <button id="next" type="button"></button></div>
 </section>
 <aside><h3>In this video</h3><ol id="marks"></ol></aside>
-<section id="quiz" aria-labelledby="qh"><div class="qtop"><h3 id="qh">Quiz</h3><ol id="qkeys"></ol><p id="qsum"></p></div><div id="qbox"></div></section>
+<section id="quiz" aria-labelledby="qh"><div class="qtop"><h3 id="qh">Quiz</h3><ol id="qkeys" class="keys"></ol><p id="qsum" class="sum"></p></div><div id="qbox"></div></section>
+<section id="fix" aria-labelledby="fh" hidden><div class="qtop"><h3 id="fh">Fix the code</h3><ol class="keys"></ol><p class="sum"></p></div><div class="box"></div></section>
 </main>
 <div class="low">
 <section><h3>What to remember</h3><ol id="recap"></ol></section>
@@ -251,6 +254,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 </div></div>
 <script src="stage.js"></script>
 <script src="upright.js"></script>
+<script src="lab.js"></script>
 <script>
 {
 const FIELD={cobalt:'#2C39C9',plum:'#8B1D6E',pine:'#0A6A56',clay:'#A33C17'};
@@ -284,7 +288,7 @@ function show(n,start){
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
   spans=[];$('#find').value='';$('#text').replaceChildren(...c.marks.map(([t,name],i)=>{const s=el('section'),p=el('p');s.append(el('h4',i?name:'Start'),p);for(const l of c.lines)if(l[3]===i){const x=el('span',l[2]);x.onclick=()=>go(l[0]);spans.push([l,x]);p.append(x,' ')}return s}));
-  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);fit();$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}
+  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);fit();$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}lab.show(c);
 }
 // The quiz: one question at a time. A missed question moves to the end, and there its second version (alt) is asked.
 // Miss that one too, and it moves to the end again: the two versions take turns until one is right. Answers stay in this browser.
@@ -337,9 +341,9 @@ function quiz(i,focus){
 // Every question of a chapter is right: a crab lifts the chapter's key. draw(t) sets the whole picture for one moment, t in seconds
 const CRAB=n=>{const f=['#A9503A','#FF8F70','#D96A4E','#12133A'],two=(a,k)=>`<path d="${a}" ${k}/><path d="${a}" ${k} transform="matrix(-1 0 0 1 520 0)"/>`,claw='M170 -8A50 50 0 1 0 220 44L178 42Z';return`<svg viewBox="0 -142 520 542" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="260" cy="389" rx="196" ry="10" fill="${f[3]}" opacity=".2"/><g id="crab"><g stroke="${f[0]}" stroke-width="20">${two('M150 318Q96 316 74 384','class="leg"')}${two('M178 338Q132 342 118 386','class="leg"')}${two('M212 350Q176 358 170 388','class="leg"')}</g>${two('M112 250C30 214 40 112 142 74',`stroke="${f[2]}" stroke-width="30"`)}<path d="M88 266C88 182 160 154 260 154S432 182 432 266 360 376 260 376 88 350 88 266Z" fill="${f[0]}"/><path d="M88 254C88 170 160 142 260 142S432 170 432 254 360 362 260 362 88 338 88 254Z" fill="${f[1]}"/><path d="M112 226C124 190 144 176 168 167" stroke="#FFC2AE" stroke-width="13"/><g fill="#F26D57"><ellipse cx="142" cy="282" rx="27" ry="16"/><ellipse cx="378" cy="282" rx="27" ry="16"/></g><g id="eyes"><g fill="#fff"><circle cx="203" cy="204" r="42"/><circle cx="317" cy="204" r="42"/></g><g id="look"><g fill="${f[3]}"><circle cx="207" cy="204" r="23"/><circle cx="313" cy="204" r="23"/></g><g fill="#fff"><circle cx="216" cy="195" r="8"/><circle cx="322" cy="195" r="8"/></g></g></g><g id="glad" stroke="${f[3]}" stroke-width="15"><path d="M172 214Q203 172 234 214"/><path d="M286 214Q317 172 348 214"/></g><path d="M214 270Q260 294 306 270Q302 324 260 324T214 270Z" fill="${f[3]}"/><path d="M234 309Q260 290 286 309Q276 322 260 322T234 309Z" fill="#FF6F61"/><g id="key"><rect x="182" y="-112" width="156" height="152" rx="30" fill="#07071c" opacity=".55" transform="translate(0 12)"/><rect x="182" y="-112" width="156" height="152" rx="30" fill="${f[3]}"/><text x="260" y="3" text-anchor="middle" font-weight="700" font-size="${n>9?92:108}" fill="#fff">${n}</text></g><g id="claws"><g transform="translate(0 9)">${two(claw,`fill="${f[0]}"`)}</g>${two(claw,`fill="${f[1]}"`)}</g></g></svg>`};
 let party=null;
-function win(x,y){
+function win(x,y,said,more){
   if(party)return;const L=cur.quiz,n=L.length,first=L.filter(q=>!late[q.k]).length,all=D.every(c=>c.quiz.every(solved)),still=calm(),wide=innerWidth,high=innerHeight;
-  const box=el('div',null,'win'),rays=el('i'),cv=el('canvas'),cheer=el('div',null,'cheer'),big=el('b',all?'The whole book!':`All ${n} right!`),small=el('span',all?`Every question in all ${D.length} chapters.`:first===n?'Every one on the first try.':first?`${first} of them on the first try.`:'You got there.');
+  const box=el('div',null,'win'),rays=el('i'),cv=el('canvas'),cheer=el('div',null,'cheer'),big=el('b',said||(all?'The whole book!':`All ${n} right!`)),small=el('span',more||(all?`Every question in all ${D.length} chapters.`:first===n?'Every one on the first try.':first?`${first} of them on the first try.`:'You got there.'));
   box.setAttribute('aria-hidden','true');cheer.append(big,small);box.append(rays,cv,cheer);box.insertAdjacentHTML('beforeend',CRAB(cur.n));document.body.append(box);
   const $$=s=>box.querySelector(s),crab=$$('#crab'),key=$$('#key'),look=$$('#look'),legs=[...box.querySelectorAll('.leg')],g=cv.getContext('2d'),px=Math.min(devicePixelRatio||1,2);cv.width=wide*px;cv.height=high*px;
   // small keys with bits of Rust on them, each on its own curve
@@ -363,6 +367,8 @@ function win(x,y){
   let t0=0,now=0;const step=ms=>{t0||=ms;now=(ms-t0)/1000;if(draw(now))requestAnimationFrame(step);else{box.remove();party=null}};
   party={end:()=>{if(bye==null&&now>.35)bye=Math.min(now,still?3:END)}};box.onclick=party.end;draw(0);requestAnimationFrame(step);
 }
+// The parts where people work with code: lab.js
+const lab=LAB({el,btn,rich,sign,RUST,store,clock,watch,calm,win,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
   seekbar(t);if($('details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
@@ -387,7 +393,7 @@ const KEYS={' ':'play',ArrowLeft:-10,ArrowRight:10,f:'full',F:'full',t:'wide',T:
 let tabbed=false,held=false,leapt=0;
 addEventListener('pointerdown',()=>{tabbed=false},true);
 addEventListener('keydown',e=>{if(party){party.end();if(!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopImmediatePropagation()}return}if(e.key==='Tab')tabbed=true;if(e.key==='Escape'&&full()&&!document.fullscreenElement)return fill(false);const k=KEYS[e.key];
-  if(!k||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!cur||e.target.closest?.(!tabbed?'input:not([type=range])':k==='play'?'input:not([type=range]),button,select,summary':k==='full'||k==='wide'?'input:not([type=range]),select':'input:not(#pos),select'))return;
+  if(!k||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!cur||e.target.closest?.('textarea,'+(!tabbed?'input:not([type=range])':k==='play'?'input:not([type=range]),button,select,summary':k==='full'||k==='wide'?'input:not([type=range]),select':'input:not(#pos),select')))return;
   e.preventDefault(); // the checks after setTimeout: the browser's own key may have acted, too
   if(k==='full'){if(!e.repeat)fill();return}
   if(k==='wide'){if(!e.repeat&&!full()&&innerWidth>620)widen();return}
@@ -443,7 +449,8 @@ for(const e of['play','playing','pause','seeking','seeked','loadedmetadata','end
 v.addEventListener('waiting',()=>shell.setAttribute('data-busy',''));for(const e of['playing','pause','seeked','canplay','emptied','error'])v.addEventListener(e,()=>shell.removeAttribute('data-busy'));
 addEventListener('resize',place);
 v.addEventListener('webkitbeginfullscreen',()=>{if(cur?.src&&!shell.classList.contains('plain'))film_(cur)}); // where a phone plays films only in its own player, that player gets the finished film
-const route=()=>{const m=/^#chapter-(\d+)$/.exec(location.hash);show(m?+m[1]:store.get().last??D[0].n);if(m&&!cur)show(D[0].n)};
+const route=()=>{const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
+  show(m?+m[1]:store.get().last??D[0].n);if(m?.[2]&&cur&&was===cur)lab.show(cur);if(m&&!cur)show(D[0].n)};
 const ro=new ResizeObserver(place);ro.observe(film);ro.observe(shell.parentNode);
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;const s=store.get();for(const c of D)for(const q of c.quiz||[])if(missed(q)&&!late[q.k])late[q.k]=1;if(s.speed)$('#speed').value=s.speed;if(s.cc)caps(true);
   const min=Math.round(D.reduce((a,c)=>a+c.dur,0)/60);$('#intro').append(` ${Math.floor(min/60)} hour${min<120?'':'s'} ${min%60} minutes in all.`);

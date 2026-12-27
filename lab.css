@@ -1,0 +1,75 @@
+/* lab.css : the parts of the page where people work with code (lab.js) */
+#fix,#run{grid-column:1/-1;margin-top:34px;scroll-margin-top:16px}
+#fix[hidden],#run[hidden]{display:none}
+.fbody{display:grid;gap:20px 28px;align-items:start}
+.fbody,.ftop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ftop{grid-column:1/-1;display:grid;gap:16px 28px;align-items:end}
+.ftask .ask{font-size:21px;line-height:1.35;font-weight:600}
+.tag{font-size:15px;font-weight:600;color:var(--lamp)}
+.should,.printed{display:grid;gap:7px}
+.should pre,.printed pre,.said,.sol pre{margin:0;box-shadow:none}
+.should pre,.printed pre{padding:11px 18px 13px;border-radius:12px;background:rgba(7,7,28,.42);white-space:pre-wrap;overflow-wrap:anywhere}
+.printed pre{background:rgba(255,255,255,.09)}
+/* the editor: a text box without colours, over the same text in colours. Both must break lines at the same places, and Safari rounds the height of a line in a text box, so it's a whole number here */
+.ed,.code{--row:25px;font:15.5px/var(--row) Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;tab-size:4}
+.ed{position:relative;overflow:hidden;background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55);cursor:text}
+.ed:focus-within{outline:3px solid var(--key);outline-offset:3px}
+.code{margin:0;padding:16px 0 18px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff}
+.ed .code{background:none;box-shadow:none;border-radius:0}
+.row{display:block;position:relative;min-height:var(--row);padding:0 calc(16px + var(--in,0px)) 0 calc(4.2ch + var(--in,0px))}
+.row::before{content:attr(data-n);position:absolute;left:0;width:2.9ch;text-align:right;color:#8c91cf}
+.row.bad{background:rgba(255,143,112,.2);box-shadow:inset 4px 0 #FF8F70}
+.row.new{background:rgba(141,240,198,.17);box-shadow:inset 4px 0 var(--mint)}
+.row.pick{background:rgba(255,201,51,.2);box-shadow:inset 4px 0 var(--key)}
+.ed textarea{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:16px 16px 18px 4.2ch;border:0;border-radius:0;outline:0;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;font:inherit;letter-spacing:inherit;font-variant-ligatures:none;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-break:auto;resize:none;overflow:hidden;-webkit-appearance:none;appearance:none}
+.ed textarea::selection{background:rgba(141,240,198,.36);color:transparent}
+.pad{display:none}
+.who,.tip{margin-top:14px;font-size:14.5px;line-height:1.45;opacity:.86}
+.who{margin-top:18px}.tip{margin-top:6px}
+.notes{display:grid;gap:14px}
+.notes:not(:empty){margin-top:20px}
+.hint{padding:12px 16px 13px;border-radius:14px;background:rgba(7,7,28,.42);max-width:none}
+.sol{display:grid;gap:9px}
+.sol .code{border-radius:14px;background:var(--ink)}
+/* what came out of it */
+.out{display:grid;gap:14px;padding:18px 20px 20px;border-radius:16px;background:#07071C;box-shadow:0 7px 0 rgba(7,7,28,.4);scroll-margin:16px;position:relative;overflow:hidden}
+.out p{max-width:none}
+.out code{background:rgba(255,255,255,.13)}
+.verdict{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.3;font-weight:600}
+.verdict svg{flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--mint);color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.out.no .verdict{color:#FF9F85}.out.yes .verdict{color:var(--mint)}.out.maybe .verdict{color:var(--lamp)}
+.out.old .verdict::after{content:'Before your last change';flex:none;margin-left:auto;padding:3px 9px 4px;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:13.5px}
+.out.wait>*{opacity:.45}
+.out.wait::before{content:'';position:absolute;left:0;top:0;width:34%;height:5px;border-radius:3px;background:var(--key);animation:slide 1.1s ease-in-out infinite alternate}
+@keyframes slide{to{left:66%}}
+.said{font:13.5px/1.55 Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;max-height:min(68vh,620px);overflow-y:auto;scrollbar-width:thin}
+.said{container-type:inline-size}
+.ln{padding-left:min(var(--i),46cqi);text-indent:calc(-1*min(var(--i),46cqi));white-space:pre-wrap;overflow-wrap:anywhere}
+.said b{font-weight:700}
+.said .e{color:#FF9F85}.said .w{color:var(--key)}.said .g{color:#98A6FF}.said .h{color:var(--mint)}
+.said a{color:inherit}
+.said .to{display:inline;min-height:0;padding:0;border-radius:4px;background:none;font:inherit;text-align:left;text-indent:0;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:3px}
+.via{font-size:14.5px;opacity:.8}
+.whyfix{font-size:17.5px}
+.out details{margin:0;padding:0;background:none;border-radius:0}
+.out summary{padding:4px 0;font-size:16.5px}
+.out details[open] summary{margin-bottom:8px}
+.out ul{margin:8px 0 0;padding:0 0 0 20px;display:grid;gap:7px}
+.out .tag{margin-top:4px}
+.out .sol+.tag{margin-top:16px}
+.out .qgo{margin-top:2px}
+.links{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--key);color:var(--ink);font-weight:600;font-size:16px;line-height:1.2;text-decoration:none}
+.btn+.btn,.out>button{justify-self:start;background:rgba(255,255,255,.14);color:#fff}
+.qgo [aria-disabled]{opacity:.75}
+.live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1100px){.ed,.code{--row:23px;font-size:14.5px}}
+@media(max-width:900px){#fix,#run{order:1}.fbody,.ftop{grid-template-columns:minmax(0,1fr)}.ftask .ask{font-size:19px}.fbody{gap:16px}.out{padding:16px 15px 18px}.said{font-size:12.5px;max-height:none}}
+.wide #fix,.wide #run{order:1}
+@media(pointer:coarse){
+.ed,.code{--row:26px;font-size:16px}.sol .code{--row:23px;font-size:14px}
+.tip{display:none}
+.pad{display:flex;gap:8px;margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pad button{flex:none;min-width:44px;height:46px;padding:0 12px;border-radius:11px;font:18px/1 Mono,ui-monospace,Menlo,monospace;box-shadow:0 4px 0 rgba(7,7,28,.55);touch-action:pan-x;-webkit-tap-highlight-color:transparent}
+}
+@media(prefers-reduced-motion:reduce){.out.wait::before{animation:none;width:100%}}

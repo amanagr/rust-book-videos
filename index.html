@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>The Rust Book in twenty-one videos</title>
-<meta name="description" content="All 21 chapters of The Rust Programming Language, explained out loud with moving pictures that fit any screen, and a quiz for each chapter.">
+<meta name="description" content="All 21 chapters of The Rust Programming Language, explained out loud with moving pictures that fit any screen. Each chapter has a quiz, broken programs to fix, and programs to predict.">
 <link rel="canonical" href="https://amanagr.github.io/rust-book-videos/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#2C39C9">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Rust Book in twenty-one videos">
-<meta property="og:description" content="Every chapter explained out loud, with moving pictures that fit any screen, and a quiz.">
+<meta property="og:description" content="Every chapter explained out loud, with moving pictures that fit any screen, a quiz, and code to fix.">
 <meta property="og:url" content="https://amanagr.github.io/rust-book-videos/">
 <meta property="og:image" content="https://amanagr.github.io/rust-book-videos/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -122,7 +122,7 @@ pre{margin:18px 0 0;padding:18px 22px 20px;background:var(--ink);border-radius:1
 .opts i{display:grid;place-items:center;font-style:normal;color:var(--lamp)}
 .opts .ok i,.opts .no i{color:inherit}
 .opts svg{width:22px;height:22px}
-button svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+button svg path,.keys svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .opts [aria-disabled]{cursor:default}
 .opts .rest{opacity:.62}
 .opts button:not([aria-disabled]):hover{transform:translateY(-2px)}
@@ -138,6 +138,19 @@ button svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:ro
 .from{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;font-size:16px;font-weight:600;color:var(--lamp)}
 .from b{padding:1px 10px 2px;border-radius:8px;background:#FF8F70;color:var(--ink);font-size:15px}.from .hard{background:var(--key)}
 .back{font-weight:600}
+/* questions from earlier chapters: a slim strip above the video, which opens in place */
+#review{grid-column:1/-1;order:-1}
+#review.strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:12px 14px 14px 20px;border-radius:16px;background:var(--ink);box-shadow:0 6px 0 rgba(7,7,28,.55)}
+#review.strip[hidden]{display:none}
+#review.strip b{margin-right:6px;padding:2px 11px 3px;border-radius:8px;background:var(--mint);color:var(--ink)}
+#review.strip p{flex:1 1 300px;max-width:none}
+#review.strip .qgo{margin:0}
+#review.strip button:not(.go){background:rgba(255,255,255,.12);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+#review.open{padding:20px 22px 26px;margin-bottom:8px;border-radius:20px;background:rgba(7,7,28,.34)}
+#review.open .qbody{min-height:0}
+#review .keys{display:flex}#review .keys span{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;font-weight:600;background:var(--ink);box-shadow:0 5px 0 rgba(7,7,28,.55)}
+#review .keys .ok{background:var(--mint)}#review .keys .no{background:#FF8F70}#review .keys [aria-current]:not(.ok,.no){background:var(--key)}#review .end{padding-top:14px}
+@media(max-width:620px){#review.open{margin:0 -16px 8px;padding:18px 16px 24px;border-radius:0}}
 .win{position:fixed;inset:0;z-index:9;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:var(--key);color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
 .win>i{position:absolute;left:50%;top:66%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(#FFC933 0 10deg,#FFD76B 10deg 20deg)}
 .win>canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -179,7 +192,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 .wide nav b{font-size:20px}
 .wide nav small,.wide nav span{display:none}
 .wide main{grid-template-columns:minmax(0,1fr)}
-.wide #quiz{order:1}.wide aside{order:2}
+.wide #review{order:0}.wide #quiz{order:1}.wide aside{order:2}
 .wide #marks{columns:3 270px;column-gap:18px;max-height:none!important}
 .wide #marks li{break-inside:avoid}
 .wide .screen{width:100vw;width:100cqw;margin-inline:calc(50% - 50vw);margin-inline:calc(50% - 50cqw);background:#07071C}
@@ -210,7 +223,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <div id="page"><div class="wrap">
 <header>
 <h1>The Rust Book in twenty-one videos</h1>
-<p id="intro">Chapters 1 to 21, Brown University edition, explained out loud, with examples from Zulip’s Rust server and a quiz below each video.</p>
+<p id="intro">Chapters 1 to 21, Brown University edition, explained out loud, with examples from Zulip’s Rust server. Below each video are a quiz and small programs to fix or predict.</p>
 </header>
 <nav aria-label="Chapters"></nav>
 <main>
@@ -240,6 +253,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <select id="speed" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select>
 <button id="next" type="button"></button></div>
 </section>
+<section id="review" aria-label="Review" hidden></section>
 <aside><h3>In this video</h3><ol id="marks"></ol></aside>
 <section id="quiz" aria-labelledby="qh"><div class="qtop"><h3 id="qh">Quiz</h3><ol id="qkeys" class="keys"></ol><p id="qsum" class="sum"></p></div><div id="qbox"></div></section>
 <section id="run" aria-labelledby="rh" hidden><div class="qtop"><h3 id="rh">Predict, then run</h3><ol class="keys"></ol><p class="sum"></p></div><div class="box"></div></section>
@@ -252,11 +266,12 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <details><summary>Everything the voice says</summary>
 <input id="find" type="search" placeholder="Search this chapter" aria-label="Search this chapter" autocomplete="off">
 <div id="text"></div></details>
-<footer><p>Follows <a href="https://rust-book.cs.brown.edu" target="_blank" rel="noopener">The Rust Programming Language, Brown University edition</a>. The code from Zulip’s server is from <a href="https://github.com/zulip/boq" target="_blank" rel="noopener">boq</a> on 24 December 2026. The Rust examples and the code in the quiz were checked with the compiler, and the voice is computer-made.</p><p>This is an unofficial companion to the book, written with Claude. <a href="https://github.com/amanagr/rust-book-videos" target="_blank" rel="noopener">Source and licenses</a></p></footer>
+<footer><p>Follows <a href="https://rust-book.cs.brown.edu" target="_blank" rel="noopener">The Rust Programming Language, Brown University edition</a>. The code from Zulip’s server is from <a href="https://github.com/zulip/boq" target="_blank" rel="noopener">boq</a> on 24 December 2026. The Rust examples and all code in the quizzes and exercises were checked with the compiler, and the voice is computer-made.</p><p>This is an unofficial companion to the book, written with Claude. <a href="https://github.com/amanagr/rust-book-videos" target="_blank" rel="noopener">Source and licenses</a></p></footer>
 </div></div>
 <script src="stage.js"></script>
 <script src="upright.js"></script>
 <script src="lab.js"></script>
+<script src="review.js"></script>
 <script>
 {
 const FIELD={cobalt:'#2C39C9',plum:'#8B1D6E',pine:'#0A6A56',clay:'#A33C17'};
@@ -311,7 +326,7 @@ const watch=i=>{go(cur.marks[i][0]+.05);shell.scrollIntoView({behavior:calm()?'a
 const next=()=>{const k=D[D.indexOf(cur)+1];location.hash=`chapter-${k.n}`;show(k.n,0);v.play().catch(()=>{});scrollTo({top:0})};
 function quiz(i,focus){
   const L=cur.quiz,n=cur.n,N=L.length,q=L[i],box=el('div',null,q?'qbody':'end');row=line(L);
-  const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();quiz(0,true)};
+  const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();review.plan();quiz(0,true)};
   const keys=()=>{const K=$('#qkeys'),was=new Map([...K.children].map(e=>[e.dataset.k,[e.offsetLeft,e.offsetTop]])),r=L.filter(solved).length,m=L.filter(missed).length;
     $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`+(L.some(x=>x.hard)?`, the last ${L.filter(x=>x.hard).length} are very advanced`:'');
     K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}`);if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));
@@ -324,7 +339,7 @@ function quiz(i,focus){
     if(sec)from.append(el('span',sec));if(q.hard)from.append(el('b','Very advanced','hard'));if(again)from.append(el('b',m>1?'Another chance':'Second chance'),el('span','If you miss it, it comes back at the end.'));
     if(sec||again||q.hard)ask.append(from);ask.append(p);if(z.code)ask.append(paint(z.code));say.setAttribute('role','status');
     let shut=false;const later=(f,ms)=>setTimeout(()=>{if(box.isConnected)f()},ms);
-    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;if(!ok){late[q.k]=Date.now();tries[q.k]=m+1}save();reveal(j,true);
+    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;if(!ok){late[q.k]=Date.now();tries[q.k]=m+1}save();if(ok)review.plan();reveal(j,true);
       if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok)later(()=>{row=line(L);keys()},700)});
       b.append(el('i','ABCD'[at]),rich(el('span'),z.opts[j]));return b});
     const reveal=(pick,now)=>{shut=true;keys();const ok=pick===z.right;B.forEach((b,at)=>{const j=O[at],k=j===z.right?'ok':j===pick?'no':'';b.className=k||'rest';b.tabIndex=-1;b.setAttribute('aria-disabled','true');if(k)b.firstChild.replaceChildren(sign(k))});
@@ -337,6 +352,7 @@ function quiz(i,focus){
     const miss=L.filter(x=>late[x.k]),f=N-miss.length,k=D[D.indexOf(cur)+1],g=el('div',null,'qgo');
     const h=el('p',`All ${N} right`,'big');h.tabIndex=-1;h.style.outline='0';box.append(h,el('p',miss.length?`${f||'None'} of them on the first try. These parts of the video explain the ${miss.length>1?'others':'other one'}:`:'Every one of them on the first try.','ask'));
     if(miss.length){const o=el('ol');for(const at of new Set(miss.map(x=>x.at))){const li=el('li'),b=btn(null,'',()=>watch(at));b.append(el('time',clock(cur.marks[at][0])),el('span',cur.marks[at][1]));li.append(b);o.append(li)}box.append(o)}
+    box.append(el('p','A few of these questions come back some days later, above the video, so that you don’t forget them.'));
     if(k)g.append(btn(`Next: ${k.short}`,'go',next));g.append(btn('Start over','',over));box.append(g);keys();if(focus)setTimeout(()=>h.focus({preventScroll:true}));
   }
   $('#qbox').replaceChildren(box);
@@ -372,6 +388,7 @@ function win(x,y,said,more){
   party={end:()=>{if(bye==null&&now>.35)bye=Math.min(now,still?3:END)}};box.onclick=party.end;draw(0);requestAnimationFrame(step);
 }
 // The parts where people work with code: lab.js
+const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,first:good,missed:q=>late[q.k],chapters:()=>D,watch:(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}});
 const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
@@ -453,13 +470,13 @@ for(const e of['play','playing','pause','seeking','seeked','loadedmetadata','end
 v.addEventListener('waiting',()=>shell.setAttribute('data-busy',''));for(const e of['playing','pause','seeked','canplay','emptied','error'])v.addEventListener(e,()=>shell.removeAttribute('data-busy'));
 addEventListener('resize',place);
 v.addEventListener('webkitbeginfullscreen',()=>{if(cur?.src&&!shell.classList.contains('plain'))film_(cur)}); // where a phone plays films only in its own player, that player gets the finished film
-const route=()=>{const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
+const route=()=>{if(location.hash==='#review'){show(store.get().last??D[0].n);if(!cur)show(D[0].n);return review.early()}const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
   show(m?+m[1]:store.get().last??D[0].n);if(m?.[2]&&cur&&was===cur)lab.show(cur);if(m&&!cur)show(D[0].n)};
 const ro=new ResizeObserver(place);ro.observe(film);ro.observe(shell.parentNode);
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;const s=store.get();for(const c of D)for(const q of c.quiz||[])if(missed(q)&&!late[q.k])late[q.k]=1;if(s.speed)$('#speed').value=s.speed;if(s.cc)caps(true);
   const min=Math.round(D.reduce((a,c)=>a+c.dur,0)/60);$('#intro').append(` ${Math.floor(min/60)} hour${min<120?'':'s'} ${min%60} minutes in all.`);
   $('nav').replaceChildren(...D.map(c=>{const a=el('a');a.href=`#chapter-${c.n}`;a.dataset.n=c.n;a.title=c.short;a.append(el('b',c.n),el('small',`${Math.round(c.dur/60)} min`),el('span',c.short));return a}));
-  route();addEventListener('hashchange',route)}).catch(()=>{$('#intro').textContent='The list of videos didn’t load. Reload the page to try again.'});
+  review.start();route();addEventListener('hashchange',route)}).catch(()=>{$('#intro').textContent='The list of videos didn’t load. Reload the page to try again.'});
 }
 </script>
 </body>

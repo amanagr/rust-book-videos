@@ -43,9 +43,9 @@ const ERRORS = h => {
       t.append(p);
     }
     const at = has(x.id)[0], c = at && h.chapters().find(c => c.n === at[1]); if (c) acts.append(btn(`Watch chapter ${c.n}, ${clock(c.marks[at[4]][0])}`, '', () => h.visit(c, at[4])));
-    const more = h.explain.pair('Explain it in detail', () => h.explain.error(x, x.bad && ERRORS_WHOLE(x, x.bad))); acts.append(more.b);
+    acts.append(h.explain.link(() => h.explain.error(x, x.bad && ERRORS_WHOLE(x, x.bad))));
     if (coded(x)) { const a = el('a', 'Rust’s page about it', 'e-more'); a.href = `https://doc.rust-lang.org/error_codes/${x.id}.html`; a.target = '_blank'; a.rel = 'noopener'; acts.append(a) }
-    t.append(acts, more.box); b.append(t);
+    t.append(acts); b.append(t);
     if (x.bad) { const c = el('div', null, 'e-code'), { listing, changed, said } = h.lab(); c.append(said(`error${coded(x) ? `[${x.id}]` : ''}: ${x.says}`), listing(x.bad, new Set(x.lines)), el('p', 'This works:', 'tag'), listing(x.good, changed(x.bad, x.good), 'new')); b.append(c) }
     return b;
   };

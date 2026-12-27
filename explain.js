@@ -1,78 +1,48 @@
 'use strict';
-// "Explain this code": opens the code in another website that explains it. The page calls EXPLAIN with its helpers and gets pair(name, get): a button, and the panel that it opens.
-// get says what there is to explain when the button is pressed: {code, ask: the question in parts}, or {none: why there's nothing}. More of it: show, code that the panel shows, too. term: what's in the terminal, for the panel, too. files: true, it's from several files. lab: true, the exercise has its own way to the Playground
+// "Explain with Google": a link that opens Google in a new tab, with the question asked already. The page calls EXPLAIN with its helpers and gets link(address), and the addresses.
+// Below the video, Google gets a picture of the video, as it stands at that moment. Everywhere else, it gets the code as text.
 
-// The code in the picture at the moment u of a scene, panel by panel, from top to bottom, and then what's in the terminal. When there's no code at this moment, but the scene has some: the last one before, or the first one after. A scene that has only a terminal: the terminal, in the same way. explain.mjs uses this function, too
-const EXPLAIN_AT = (items, u) => {
-  const all = items.filter(x => x.kind === 'code'), now = P => P.filter(x => u >= x.a && u < x.b), near = P => { const N = now(P); return N.length ? N : [P.filter(x => x.a <= u).sort((a, b) => b.a - a.a)[0] || [...P].sort((a, b) => a.a - b.a)[0]].filter(Boolean) };
-  const C = near(all.filter(x => !x.term)), T = all.filter(x => x.term), S = C.length ? [...C, ...now(T)] : near(T), m = Math.max(u, ...S.map(x => x.a));
-  return S.sort((a, b) => !!a.term - !!b.term || a.y - b.y || a.x - b.x).map(x => {
-    const file = (x.file || '').trim(), code = x.ls.map(l => l.sub.filter(([a]) => m >= a).at(-1)?.[1] ?? l.s).join('\n').replace(/^\n+|\s+$/g, '');
-    const lang = x.term ? 'console' : /python/i.test(file) ? 'python' : file === 'C++' ? 'cpp' : /cargo\.(toml|lock)/i.test(file) ? 'toml' : /\.yml/.test(file) ? 'yaml' : /^(output|terminal|the (folder|project|text)|standard error|contents|you type|what the panic|\{:)/i.test(file) ? '' : 'rust';
-    return { file, lang, code };
-  });
+// Google in its AI mode, which answers a question about code. The normal search reads only the first words of a long one. Google's box takes about 2000 characters, so a part in brackets is left out, the last one first, if there's more
+const GOOGLE = parts => {
+  const P = parts.filter(x => x && (!Array.isArray(x) || x[0])), text = () => P.flat().join('\n\n');
+  for (let i = P.length; i-- && text().length > 2000;) if (Array.isArray(P[i])) P.splice(i, 1);
+  return 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text()).replace(/%20/g, '+');
+};
+
+// What's in the picture at the moment u of a scene: the code, panel by panel, from top to bottom, then what's in the terminal, and then what the compiler says
+const PANELS = (items, u) => {
+  const now = items.filter(x => u >= x.a && u < x.b), kind = file => /^(output|terminal|the (folder|project|text)|standard error|contents|you type|what the panic|\{:)/i.test(file) ? 'text' : /python|^C\+\+$|cargo\.(toml|lock)|\.yml/i.test(file) ? 'other' : 'rust';
+  const code = now.filter(x => x.kind === 'code').sort((a, b) => !!a.term - !!b.term || a.y - b.y || a.x - b.x).map(x => ({ kind: x.term ? 'terminal' : kind((x.file || '').trim()), text: x.ls.map(l => l.sub.filter(([a]) => u >= a).at(-1)?.[1] ?? l.s).join('\n').replace(/^\n+|\s+$/g, '') }));
+  return [...code, ...now.filter(x => x.kind === 'err').map(x => ({ kind: 'error', text: x.lines.join('\n') }))];
+};
+// The question that goes with the picture
+const ABOUT = panels => {
+  const has = k => panels.some(x => x.kind === k);
+  return has('rust') || has('other') ? `Explain this ${has('other') ? '' : 'Rust '}code in detail, line by line${has('error') ? ', and the error' : ''}` : has('terminal') ? 'Explain in detail what happens in this terminal' : 'Explain this picture about Rust in detail';
 };
 
 const EXPLAIN = h => {
-  const { el, btn, paint } = h, LONG = 7000; // how long an address may get. Claude takes about 14000 characters, others less
-  const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const fence = (code, lang = 'rust') => { const f = code.includes('```') ? '````' : '```'; return f + lang + '\n' + code.replace(/\s+$/, '') + '\n' + f };
-  // the question. Parts in brackets are left out, the last one first, if the address would get too long
-  const letter = parts => { const P = [...parts], s = () => P.flat().join('\n\n'); for (let i = P.length; i-- && encodeURIComponent(s()).length > LONG;) if (Array.isArray(P[i])) P.splice(i, 1); return s() };
-  // RustViz draws programs that compile. h.draws knows which ones it can draw: 1 as they are, 2 inside of fn main. And 3: a program that uses names from elsewhere
-  const drawn = (code, how) => how === 2 ? 'fn main() {\n' + code.replace(/^(?=.)/gm, '    ') + '\n}\n' : code;
-  // The Playground runs programs, also those with a mistake. But not a part of a program, or one in several files
-  const runs = x => { const how = h.draws(x.code), main = /\bfn main\s*\(/.test(x.code), bare = x.code.replace(/"(?:[^"\\]|\\.)*"|\/\/.*$/gm, ''); return how === 2 ? 2 : main && how < 3 && (how || !x.files && !/…|^\s*(pub )?mod \w+;/m.test(bare)) ? 1 : 0 };
-  const SITES = [
-    ['Claude', 'explains it line by line, and answers your questions', x => 'https://claude.ai/new?q=' + encodeURIComponent(letter(x.ask))],
-    ['ChatGPT', 'does the same, and works without an account', x => 'https://chatgpt.com/?q=' + encodeURIComponent(letter(x.ask))],
-    ['RustViz', 'draws who owns each value, who borrows it, and when it’s gone', x => { const how = x.code && h.draws(x.code); return how && how < 3 && 'https://rustviz.github.io/#code=' + b64(drawn(x.code, how)) }],
-    ['Rust Playground', 'runs it, and you can change it', x => { const how = x.code && !x.lab && runs(x); return how && 'https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=' + encodeURIComponent(drawn(x.code, how)) }],
-  ];
-  const pair = (name, get) => {
-    const box = el('div', null, 'sites'), b = btn(name, 'tell', () => { if (box.hidden) open(); else close() });
-    const close = () => { box.hidden = true; box.replaceChildren(); b.setAttribute('aria-expanded', 'false') };
-    const open = still => { // still: the panel is open already, and only its content is new
-      const x = get(), list = el('ul'), left = el('div', null, 'shown'); b.setAttribute('aria-expanded', 'true');
-      if (x.none) { box.replaceChildren(el('p', x.none)); box.classList.remove('beside'); box.hidden = false; return }
-      for (const [site, does, to] of SITES) {
-        const href = to(x); if (!href) continue; const li = el('li'), a = el('a');
-        a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.append(el('b', site), el('span', does)); li.append(a); list.append(li);
-      }
-      if (x.show) left.append(paint(x.show)); if (x.term) left.append(el('pre', x.term));
-      const say = el('p', (list.children.length > 1 ? 'They open in a new tab. In Claude and ChatGPT, the question is already written, so just press Enter.' : 'It opens in a new tab. The question is already written, so just press Enter.'), 'note');
-      const side = el('div'); side.append(list, say); box.replaceChildren(...(left.children.length ? [left] : []), side); box.classList.toggle('beside', !!left.children.length); box.hidden = false;
-      if (!still) setTimeout(() => box.scrollIntoView({ block: 'nearest', behavior: h.calm() ? 'auto' : 'smooth' }), 30);
-    };
-    b.setAttribute('aria-expanded', 'false'); box.hidden = true; return { b, box, open, close };
-  };
-  // ---------- the questions. A part in brackets may be left out
-  const from = c => `chapter ${c.n} of The Rust Book, "${plain(c.title)}"`, me = 'I know how to program, but I\'m new to Rust.', plain = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, '\'');
-  const block = (what, text) => `${what}\n\n${fence(text, '')}`, some = L => L.filter(x => x && (!Array.isArray(x) || x[0]));
-  const deep = 'Explain the code to me in detail, line by line: what each part means, why it\'s written like that, and what would go wrong without it.', typed = 'Explain to me in detail, line by line, what each command does and what the answers mean.';
-  // from the video. panels: what EXPLAIN_AT found. err: a message of the compiler that's in the picture, too
-  const scene = (c, part, panels, err) => {
-    const note = x => x.lang === 'rust' || x.lang === 'cpp' ? '// ' : '# ', named = x => x.file && !/^[^\w{]*$/.test(x.file), C = panels.filter(x => x.lang !== 'console'), T = panels.filter(x => x.lang === 'console'), rust = C.filter(x => x.lang === 'rust');
-    return {
-      show: C.map(x => named(x) ? note(x) + x.file + '\n' + x.code : x.code).join('\n\n'), term: T.map(x => x.code).join('\n\n'), code: rust.map(x => x.code).join('\n\n'), files: new Set(rust.map(x => x.file)).size > 1,
-      ask: some([`${C.length ? 'This code' : 'This terminal'} is from a video about ${from(c)}${part ? `. The part is called "${plain(part)}"` : ''}. ${me}`, ...C.map(x => (named(x) ? x.file + ':\n\n' : '') + fence(x.code, x.lang)), [err && block('The compiler says:', err)], ...T.map(x => C.length ? ['In the terminal:\n\n' + fence(x.code, 'console')] : fence(x.code, 'console')), (C.length ? deep : typed) + (panels.some(x => /…/.test(x.code)) ? ' The sign … stands for something that was left out.' : '')]),
-    };
-  };
+  // Google takes a picture only from a form, and on claude.ai a page may open links, but not send forms. So the link below the video leads to a small page on the public site: it draws the same picture again, and sends it to Google
+  const SENDER = 'google.html';
+  // get makes the address. It's made again at the moment when somebody is about to use the link, because the code or the picture may be another one by then
+  const link = get => { const a = h.el('a', 'Explain with Google', 'tell'); a.aim = () => { a.href = get() }; a.target = '_blank'; a.rel = 'noopener noreferrer'; for (const e of ['pointerdown', 'focus', 'click']) a.addEventListener(e, a.aim); a.aim(); return a };
+  // c: chapter, s: scene, t: the moment in it, of: how long the scene is, tall: the height of the picture on a phone that's held upright
+  const picture = (c, s, t, of, tall) => `${SENDER}#c=${c}&s=${s}&t=${t.toFixed(2)}&of=${of.toFixed(2)}${tall ? `&h=${tall}` : ''}`;
+  // ---------- the questions with code as text
+  const plain = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, '\''), me = 'I\'m new to Rust.', block = (what, text) => `${what}\n${text.replace(/\s+$/, '')}`;
   // a question of a quiz, after the answer. O: the order of its options, pick: the one that was chosen
-  const quiz = (c, z, O, pick) => {
-    const name = j => 'ABCD'[O.indexOf(j)], r = name(z.right);
-    return { code: z.code, ask: some([`This is a quiz question about ${from(c)}. ${me}`, plain(z.ask), z.code && fence(z.code), O.map((j, at) => `${'ABCD'[at]}: ${plain(z.opts[j])}`).join('\n'), `The right answer is ${r}.${pick !== z.right && pick != null ? ` I picked ${name(pick)}.` : ''}`, `${z.code ? 'Explain the code to me in detail, line by line. Then explain why' : 'Explain to me in detail, with small examples in code, why'} ${r} is right and the others are wrong.`]) };
+  const quiz = (z, O, pick) => {
+    const name = j => 'ABCD'[O.indexOf(j)], r = name(z.right), why = `why answer ${r} is right and the others are wrong${pick != null && pick !== z.right ? `. I picked ${name(pick)}` : ''}`;
+    return GOOGLE([z.code ? `${me} Explain this code to me in detail, line by line, and then ${why}.` : `${me} Explain to me in detail, with small examples in code, ${why}.`, z.code, plain(z.ask), O.map((j, at) => `${'ABCD'[at]}: ${plain(z.opts[j])}`).join('\n')]);
   };
   // a program to fix. r: what came out of it, if that's known. done: it works now
-  const heard = (r, want) => !r ? '' : r.kind === 'compile' ? block('The compiler says:', r.text) : r.kind === 'panic' ? block('It compiles, but it panics:', r.text) : r.kind === 'other' ? block('It prints:', r.out || 'nothing') + '\n\n' + block('But it should print:', want) : r.kind === 'slow' ? 'It compiles, but it never ends.' : r.out ? block('It compiles, but this is what comes out:', r.out) : '';
-  const fix = (c, x, code, r, done) => ({
-    code: done ? code : '', lab: true, ask: some(done
-      ? [`I had to repair a program, as an exercise about ${from(c)}. ${me} The task was: ${plain(x.task)}`, `It works now:\n\n${fence(code)}`, [`At first, it was like this:\n\n${fence(x.code)}`], 'Explain in detail, line by line, how the program works now, and what was wrong at first.']
-      : [`I have to repair this program by hand, as an exercise about ${from(c)}. ${me} The task is: ${plain(x.task)}`, fence(code), [heard(r, x.want)], 'Explain in detail, line by line, what the program does and what\'s wrong with it. But don\'t show me the repaired code, because I want to find it by myself.']),
-  });
+  const heard = (r, want) => !r ? '' : r.kind === 'compile' ? block('The compiler says:', r.text) : r.kind === 'panic' ? block('It compiles, but it panics:', r.text) : r.kind === 'other' ? `${block('It prints:', r.out || 'nothing')}\n\n${block('But it should print:', want)}` : r.kind === 'slow' ? 'It compiles, but it never ends.' : r.out ? block('It compiles, but this is what comes out:', r.out) : '';
+  const fix = (x, code, r, done) => GOOGLE(done
+    ? [`${me} Explain to me in detail, line by line, how this Rust program works, and what was wrong before I changed it.`, code, [block('Before, it was like this:', x.code)], [`The task was: ${plain(x.task)}`]]
+    : [`${me} I have to repair this Rust program by hand, as an exercise. Explain to me in detail, line by line, what it does and what's wrong with it. But don't show me the repaired code, because I want to find it by myself.`, `The task: ${plain(x.task)}`, code, [heard(r, x.want)]]);
   // a program to predict, after the prediction. k: what really happens
-  const run = (c, x, k) => ({ code: k === 'compile' ? '' : x.code, lab: true, ask: some([`This program is from an exercise about ${from(c)}, where I had to predict what happens${x.tests ? ' when I run cargo test' : ''}. ${me}`, fence(x.code), [k === 'prints' ? block('It prints:', x.out || 'nothing') : k === 'compile' ? block('It doesn\'t compile. The compiler says:', x.text) : k === 'panic' ? block('It compiles, but it panics:', x.text) : block('The tests say:', x.out)], 'Explain in detail, line by line, what the program does and why this happens.']) });
+  const run = (x, k) => GOOGLE([`${me} Explain to me in detail, line by line, what this Rust program does, and why ${k === 'compile' ? 'it doesn\'t compile' : k === 'panic' ? 'it panics' : x.tests ? 'cargo test says this' : 'it prints this'}.`, x.code, [k === 'compile' ? block('The compiler says:', x.text) : k === 'panic' ? block('It says:', x.text) : x.tests ? block('The tests say:', x.out) : block('It prints:', x.out || 'nothing')]]);
   // an error from the collection. code: a small program that has it
-  const error = (x, code) => ({ code: code || '', ask: some([`I met this error of the Rust compiler${x.says ? '' : `: "${plain(x.name)}"`}. ${me}`, (x.says || /^E\d/.test(x.id)) && fence(`error${/^E\d/.test(x.id) ? `[${x.id}]` : ''}${x.says ? ': ' + x.says : ''}`, ''), [code && `A small program that has it:\n\n${fence(code)}`], 'Explain to me in detail what this error means, why Rust has this rule, how programs usually run into it, and the ways to repair it, each with a small example.']) });
-  return { pair, scene, quiz, fix, run, error };
+  const error = (x, code) => { const E = /^E\d/.test(x.id) ? `error[${x.id}]` : 'error'; return GOOGLE([`${me} Explain this error of the Rust compiler to me in detail: what it means, why Rust has this rule, how programs usually run into it, and the ways to repair it, each with a small example.`, x.says ? `${E}: ${x.says}` : `${E} (${plain(x.name)})`, [code && block('A small program that has it:', code)]]) };
+  return { link, picture, quiz, fix, run, error };
 };

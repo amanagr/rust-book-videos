@@ -35,7 +35,7 @@ const BACKS={};const backdrop=(set,W,H)=>{const k=`${set} ${W} ${H}`,own=BACKS[k
 const KW=/^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|type|unsafe|use|where|while|def|import|class|function|true|false)$/;
 function paintCode(e,s,breaks){
   e.textContent='';let at=0;const B=[...breaks||[]];
-  for(const m of s.matchAll(/\/\/.*|#\[.*?\]|b?"(?:[^"\\]|\\.)*"|b?'(?:[^'\\]|\\.)'|'[a-z_]+|[A-Za-z_]\w*!?|\d[\d_.]*\d|\d|\s+|./g)){
+  for(const m of s.matchAll(/\/\/.*|#\[.*?\]|b?"(?:[^"\\]|\\.)*"|b?'(?:[^'\\]|\\.)'|'[a-z_]+|[A-Za-z_]\w*!?|\d[\d_.]*\d|\d|\s+|./gu)){
     let p=m[0],k='';if(p.startsWith('//'))k='c';else if(p.startsWith('#['))k='c';else if(/^b?"/.test(p)||/^b?'.*'$/.test(p))k='s';else if(p[0]==="'"&&p.length>1)k='l';else if(KW.test(p))k='k';else if(/^\d/.test(p))k='n';else if(/!$/.test(p))k='m';
     while(B.length&&B[0][0]<at+p.length){const[o,sp]=B.shift(),cut=o-at,a=p.slice(0,cut);if(a)e.append(h('span',k,'',a));e.append('\n'+' '.repeat(sp));p=p.slice(cut);at=o;p=k==='c'||k==='s'?p:p.replace(/^ +/,x=>(at+=x.length,''))}
     if(p)e.append(h('span',k,'',p));at=m.index+m[0].length}

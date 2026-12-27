@@ -16,8 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="playground" content="https://play.rust-lang.org/execute">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="stage.css">
-<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="stage.css?v=7e7b6adf">
+<link rel="stylesheet" href="lab.css?v=e660f402">
 <style>
 :root{color-scheme:dark;--field:#2C39C9;--ink:#12133A;--key:#FFC933;--mint:#8DF0C6;--lamp:#FFE9B0}
 *{box-sizing:border-box;min-width:0}
@@ -139,20 +139,8 @@ button svg path,.keys svg path{fill:none;stroke:currentColor;stroke-width:2.6;st
 .from{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;font-size:16px;font-weight:600;color:var(--lamp)}
 .from b{padding:1px 10px 2px;border-radius:8px;background:#FF8F70;color:var(--ink);font-size:15px}.from .hard{background:var(--key)}
 .back{font-weight:600}
-/* "Explain this code": the websites that it can go to */
-.sites{margin-top:18px;padding:16px 18px 18px;border-radius:16px;background:rgba(7,7,28,.42);scroll-margin:16px}
-.sites[hidden]{display:none!important}
-.sites p{max-width:60ch}
-.sites ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.sites a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:10px 16px 12px;border-radius:12px;background:var(--ink);box-shadow:0 5px 0 rgba(7,7,28,.55);color:#fff;text-decoration:none;line-height:1.35}
-.sites a:hover b{text-decoration:underline}
-.sites a b{color:var(--key)}
-.sites .note{margin-top:14px;font-size:15px;opacity:.9}
-.sites.beside{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
-.sites .shown{display:grid;gap:12px;min-width:0}
-.sites pre{margin:0;box-shadow:none;max-height:60vh;overflow-y:auto}
-.out .sites{margin-top:2px;padding:0;border-radius:0;background:none}
-@media(max-width:900px){.sites.beside{grid-template-columns:minmax(0,1fr)}}
+/* the link to Google looks like the buttons beside it */
+.tell{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:#fff;font:600 16px/1 Sans,system-ui,sans-serif;text-decoration:none;-webkit-tap-highlight-color:transparent}
 /* questions from earlier chapters: a slim strip above the video, which opens in place */
 #review{grid-column:1/-1;order:-1}
 #review.strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:12px 14px 14px 20px;border-radius:16px;background:var(--ink);box-shadow:0 6px 0 rgba(7,7,28,.55)}
@@ -284,12 +272,12 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 <div id="text"></div></details>
 <footer><p>Follows <a href="https://rust-book.cs.brown.edu" target="_blank" rel="noopener">The Rust Programming Language, Brown University edition</a>. The code from Zulip’s server is from <a href="https://github.com/zulip/boq" target="_blank" rel="noopener">boq</a> on 24 December 2026. The Rust examples and all code in the quizzes and exercises were checked with the compiler, and the voice is computer-made.</p><p>This is an unofficial companion to the book, written with Claude. <a href="https://github.com/amanagr/rust-book-videos" target="_blank" rel="noopener">Source and licenses</a></p></footer>
 </div></div>
-<script src="stage.js"></script>
-<script src="upright.js"></script>
-<script src="explain.js"></script>
-<script src="errors.js"></script>
-<script src="lab.js"></script>
-<script src="review.js"></script>
+<script src="stage.js?v=3a622093"></script>
+<script src="upright.js?v=4c14af91"></script>
+<script src="explain.js?v=3a067a9c"></script>
+<script src="errors.js?v=abd3a2c3"></script>
+<script src="lab.js?v=c8d52a2a"></script>
+<script src="review.js?v=bb8d8824"></script>
 <script>
 {
 const FIELD={cobalt:'#2C39C9',plum:'#8B1D6E',pine:'#0A6A56',clay:'#A33C17'};
@@ -318,7 +306,7 @@ function show(n,start){
   const c=D.find(x=>x.n===n);if(!c||c===cur)return;cur=c;document.documentElement.style.setProperty('--field',FIELD[c.set]);
   document.querySelectorAll('nav a').forEach(a=>{if(+a.dataset.n!==n)return a.removeAttribute('aria-current');a.setAttribute('aria-current','true');const N=a.parentNode;N.scrollLeft=a.offsetLeft-N.offsetLeft-(N.clientWidth-a.offsetWidth)/2});
   $('h2').textContent=c.title;shell.removeAttribute('data-begun');shell.classList.remove('plain');clear();v.src=c.voice;v.playbackRate=v.defaultPlaybackRate=+$('#speed').value;
-  $('#wait').hidden=true;talk.close();soon=false;want=start??store.get().at?.[n]??0;if(want>c.dur-15)want=0;cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
+  $('#wait').hidden=true;soon=false;want=start??store.get().at?.[n]??0;if(want>c.dur-15)want=0;cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
   $('#marks').replaceChildren(...c.marks.map(([t,name],i)=>{const li=el('li'),b=el('button');b.type='button';b.append(el('time',clock(t)),el('span',i?name:'Start'));b.onclick=()=>go(t+.05);li.append(b);return li}));
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
@@ -364,8 +352,7 @@ function quiz(i,focus){
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
       w.append(el('b',(ok?'That’s right':'Not quite')+(q.hard?ok?', and that was a hard one.':'. That was a hard one.':!z.trick?'.':ok?', and it was a trick question.':'. It was a trick question.')),rich(el('p'),z.why));
       const more=!ok?t===q?m?'It’s the only one left, so try it once more.':'One more question about this.':m?'It comes back at the end, until you get it right.':'Another question about this comes at the end.':now&&!t?`That was the last one. All ${N} are right.`:'';if(more)w.append(el('p',more,'back'));say.append(w);
-      const more_=explain.pair(z.code?'Explain this code':'Explain it in detail',()=>explain.quiz(cur,z,O,pick));
-      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),more_.b,btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g,more_.box)};
+      g.append(btn(`Watch this part, ${clock(cur.marks[q.at][0])}`,'',()=>watch(q.at)),explain.link(()=>explain.quiz(z,O,pick)),btn(!t?'See your result':t===q?m?'Try again':'Second chance':'Next question','go',()=>quiz(t?L.indexOf(t):N,true)));ans.append(g)};
     opts.append(...B);ans.append(opts,say);box.append(ask,ans);if(solved(q))reveal(A[z.k]);else keys();if(focus)setTimeout(()=>p.focus({preventScroll:true}));
   }else{
     const miss=L.filter(x=>late[x.k]),f=N-miss.length,k=D[D.indexOf(cur)+1],g=el('div',null,'qgo');
@@ -407,18 +394,17 @@ function win(x,y,said,more){
   party={end:()=>{if(bye==null&&now>.35)bye=Math.min(now,still?3:END)}};box.onclick=party.end;draw(0);requestAnimationFrame(step);
 }
 // The parts where people work with code: lab.js
-const explain=EXPLAIN({el,btn,paint,calm,draws:code=>{const k=LAB_KEY(code);for(const c of D)for(const i of[0,1,2])if((c.draws?.[i]||'').split(' ').includes(k))return i+1;return 0}});
-// "Explain this code" below the video: the code that's in the picture at this moment
-const talk=explain.pair('Explain this code',()=>{v.pause();try{if(list)paint_()}catch{}const s=on&&list?.[on.i],u=s?moment()-s.a:0,P=s?EXPLAIN_AT(on.X.items,u):[],e=s?on.X.items.filter(x=>x.kind==='err'&&u>=x.a&&u<x.b).map(x=>x.lines.join('\n')).join('\n\n'):'';
-  return P.length?explain.scene(cur,on.i?cur.marks[on.i][1]:'',P,e):{none:shell.classList.contains('plain')?'This chapter plays as a finished film here, and the page can’t read the code in it.':'There’s no code in this part of the video. Stop it where you see some, and press this button again.'}});
-$('#next').before(talk.b);$('.under').after(talk.box);v.addEventListener('play',talk.close);v.addEventListener('seeked',()=>{if(!talk.box.hidden)talk.open(true)});
+const explain=EXPLAIN({el});
+// "Explain with Google" below the video: a picture of the video, as it stands. A press stops it there
+const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(moment());return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
+talk.title='Opens Google in a new tab, with a picture of the video as it stands';talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
 const visit=(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}; // a part of any chapter
 const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,explain,first:good,missed:q=>late[q.k],chapters:()=>D,watch:visit});
 const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,visit,chapters:()=>D,lab:()=>lab});
 const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,explain,errors,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
-  seekbar(t);if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
+  seekbar(t);talk.aim();if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
   if(Math.abs(t-said)>4){said=t;store.set({last:cur.n,at:{...store.get().at,[cur.n]:Math.floor(t)}})}};
 async function whole(c){ // the server can't jump inside this file: load all of it, then jump
   if(c.busy)return;c.busy=true;const wait=$('#wait');wait.hidden=false;try{const r=await fetch(source(c));if(!r.ok)throw 0;const size=+r.headers.get('content-length')||0,parts=[];let n=0;for(const rd=r.body.getReader();;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(c!==cur)return;wait.textContent=`Loading ${Math.round(n/1e6)}${size?` of ${Math.round(size/1e6)}`:''} MB`}
@@ -486,9 +472,11 @@ function place(){ // which of the two layouts, and how large
 const make=i=>{const s=list[i],root=el('div',null,'stage');root.style.cssText=`width:${size.W}px;height:${size.H}px;visibility:hidden`;view.append(root);return{i,root,X:makeStage(root,s.sc,s.tm,s.prev,size.W<size.H?size:undefined)}};
 // some browsers move the time of a film in steps, so in between it goes on with the computer's clock
 const moment=()=>{const t=v.readyState?want||v.currentTime:want;if(v.paused||v.seeking||v.readyState<3){last=null;return t}const p=performance.now();if(!last){last={t,p};return t}let g=last.t+(p-last.p)/1000*v.playbackRate;const d=t-g;g+=Math.abs(d)>.15?d:d*.08;last={t:g,p};return g};
-const paint_=()=>{const t=moment();let i=list.findIndex(s=>t<s.b);if(i<0)i=list.length-1;
+// the scene at the moment t of the chapter, the moment in it, and how long it is. Before the start: the title. At the end: what to remember stays
+const here=t=>{const L=list||cur.marks.map(([a],k)=>({a,b:cur.marks[k+1]?.[0]??cur.dur}));let i=L.findIndex(s=>t<s.b);if(i<0)i=L.length-1;const{a,b}=L[i],u=t-a;return{i,u:v.paused&&!i&&u<2.6?2.6:i===L.length-1?Math.min(u,b-a-.32):u,of:b-a}};
+const paint_=()=>{const t=moment(),{i,u:at}=here(t);
   if(on?.i!==i){const was=on;if(ahead&&ahead.i!==i){ahead.root.remove();ahead=null}on=ahead||make(i);ahead=null;on.root.style.visibility='';was?.root.remove()}
-  const s=list[i],u=t-s.a,left=s.b-t;on.X.run(v.paused&&!i&&u<2.6?2.6:i===list.length-1?Math.min(u,s.tm.dur-.32):u); // before the start: the title. At the end: what to remember stays
+  const s=list[i],u=t-s.a,left=s.b-t;on.X.run(at);
   // the next scene is made ready while nothing moves in this one
   if(!v.paused&&!ahead&&list[i+1]&&left<9&&(left<1.6||on.X.items.every(x=>u<x.a-.4||u>x.a+.9)))ahead=make(i+1)};
 function loop(){frame=0;if(!list||!cur)return;try{paint_()}catch(e){console.error(e);return film_(cur)}if(!v.paused&&!v.ended)frame=requestAnimationFrame(loop)}

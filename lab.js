@@ -178,8 +178,8 @@ const LAB = h => {
     const ed = editor(given ?? typed.get(x.k) ?? x.code, `Code of exercise ${i + 1}`, { input: s => { typed.set(x.k, s === x.code ? null : s); again.hidden = s === x.code; out.classList.add('old'); links() }, run: () => go() });
     const run = btn(PLAY ? 'Run' : 'Check', 'go', () => go()), again = btn('Start over', '', () => { ed.set(x.code); first() }), hint = btn('', '', () => help()), watch = btn(`Watch this part, ${clock(c.marks[x.at][0])}`, '', () => h.watch(x.at)), tools = el('div', null, 'qgo'), notes = el('div', null, 'notes');
     for (const b of [run, hint, again]) b.onmousedown = e => e.preventDefault(); // the cursor stays in the code
-    again.hidden = ed.code === x.code; const told = h.explain.pair('Explain this code', () => h.explain.fix(c, x, ed.code, last?.code === ed.code ? last.r : ed.code === x.code ? x.first : null, is(x) && (typed.get(x.k) == null || last?.code === ed.code && last.r.kind === 'right')));
-    tools.append(run, hint, again, watch, told.b);
+    again.hidden = ed.code === x.code; const told = h.explain.link(() => h.explain.fix(x, ed.code, last?.code === ed.code ? last.r : ed.code === x.code ? x.first : null, is(x) && (typed.get(x.k) == null || last?.code === ed.code && last.r.kind === 'right')));
+    tools.append(run, hint, again, watch, told);
     // hints, one at a time, and then a solution
     const label = () => { const n = x.hints.length; hint.textContent = shown < n ? n > 1 ? `Hint ${shown + 1} of ${n}` : 'Hint' : 'Show a solution'; hint.hidden = seen || is(x) };
     const solution = () => { const d = el('div', null, 'sol'); d.append(el('p', 'One way to fix it. The changed lines are marked.', 'tag'), listing(x.fix, changed(x.code, x.fix), 'new')); return d };
@@ -243,7 +243,7 @@ const LAB = h => {
     const near = () => { const r = out.getBoundingClientRect(), high = innerHeight, by = innerWidth > 900 ? r.top < 0 ? r.top - 16 : r.top > high - 160 ? r.top - high * .4 : 0 : r.top > high * .55 || r.top < 0 ? r.top - high * .3 : 0; if (by) scrollBy({ top: by, behavior: h.calm() ? 'auto' : 'smooth' }) };
     const live = el('p', null, 'live'); live.setAttribute('role', 'status');
 
-    const left = el('div', null, 'fleft'), topRow = el('div', null, 'ftop'); topRow.append(ask, should); left.append(ed.box, pad, tools, told.box, notes, who, tip); box.append(topRow, left, out, live);
+    const left = el('div', null, 'fleft'), topRow = el('div', null, 'ftop'); topRow.append(ask, should); left.append(ed.box, pad, tools, notes, who, tip); box.append(topRow, left, out, live);
     keys(); fixKeys = keys; if (is(x) && given == null) win({ kind: 'saved' }); else first(); if (ed.code !== x.code && !is(x)) out.classList.add('old');
     FIX.querySelector('.box').replaceChildren(box); if (focus) { top(FIX); later(() => p.focus({ preventScroll: true })) }
     if (given != null) { typed.set(x.k, given); go() }
@@ -314,7 +314,7 @@ const LAB = h => {
       if (next) tools.append(btn('Next program', 'go', () => predict(L.indexOf(next), true)));
       else if (missed.length) tools.append(btn(missed.length > 1 ? `Try the ${missed.length} missed ones again` : missed[0] === x ? 'Try it again' : 'Try the missed one again', 'go', () => { for (const y of missed) keep(y.k); predict(L.indexOf(missed[0]), true) }));
       if (v === 'no' && (next || missed.length > 1)) tools.append(btn('Try it again', '', () => { keep(x.k); predict(i, true) }));
-      const told = h.explain.pair('Explain this code', () => h.explain.run(c, x, k)); tools.append(watch, told.b); out.append(tools, told.box);
+      tools.append(watch, h.explain.link(() => h.explain.run(x, k))); out.append(tools);
       const free = link('Change it in the Rust Playground', `${GROUND}?version=stable&mode=debug&edition=2024&code=${encodeURIComponent(x.code)}`), via = el('p', `Recorded with Rust ${data.rust}. `, 'via'); via.append(free, ' and see what happens then.'); out.append(via);
       right.replaceChildren(out); keys(); if (now) { const r = out.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .55) scrollBy({ top: r.top - innerHeight * (innerWidth > 900 ? .2 : .3), behavior: h.calm() ? 'auto' : 'smooth' }); title.tabIndex = -1; title.focus({ preventScroll: true }) }
     };

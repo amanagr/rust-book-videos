@@ -114,7 +114,8 @@ ol{list-style:none;margin:0;padding:0}
 code,pre{font-family:Mono,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none}
 code{font-size:.92em;font-weight:400;padding:.1em .32em;border-radius:6px;background:rgba(7,7,28,.42);overflow-wrap:anywhere}
 .opts code{padding:0;background:none;font-size:.95em;white-space:pre-wrap}
-pre{margin:18px 0 0;padding:18px 22px 20px;background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55);font-size:15.5px;line-height:1.55;overflow-x:auto;scrollbar-width:thin;tab-size:4}
+pre{margin:18px 0 0;padding:18px 22px 20px;background:var(--ink);border-radius:16px;box-shadow:0 7px 0 rgba(7,7,28,.55);font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.ln{display:block;min-height:1.55em;padding-left:var(--h);text-indent:calc(-1*var(--h))}
 .k{color:#FFC933}.s{color:#8DF0C6}.c{color:#9aa0d8}.l{color:#FF9F85}.n{color:#A9D4FF}.m{color:#E3B8FF}
 .opts{display:grid;gap:13px}
 .opts button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;min-height:54px;padding:11px 16px;text-align:left;font-size:17px;line-height:1.35;border-radius:14px;box-shadow:0 5px 0 rgba(7,7,28,.55);transition:transform .15s}
@@ -302,7 +303,9 @@ const SIGN={ok:['M3 8.6l3.4 3.4L13 4.6','Right'],no:['M4 4l8 8M12 4l-8 8','Wrong
 const sign=k=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');s.setAttribute('viewBox','0 0 16 16');s.setAttribute('role','img');s.setAttribute('aria-label',SIGN[k][1]);p.setAttribute('d',SIGN[k][0]);s.append(p);return s};
 const rich=(e,s)=>{s.split('`').forEach((t,i)=>t&&e.append(i%2?el('code',t):t));return e};
 const RUST=/(\/\/[^\n]*|#!?\[[^\]]*\])|(b?"(?:[^"\\]|\\.)*")|('[a-z_]+\b(?!'))|(\b\w+!(?!=))|(\b(?:as|async|await|break|const|continue|crate|dyn|else|enum|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|true|type|unsafe|use|where|while)\b)|(\b\d+\b)/g;
-const paint=s=>{const pre=el('pre');let at=0;for(const m of s.matchAll(RUST)){pre.append(s.slice(at,m.index),el('span',m[0],'cslmkn'[m.slice(1).findIndex(x=>x!=null)]));at=m.index+m[0].length}pre.append(s.slice(at));return pre};
+// a line of code that's too long goes on below its own beginning, and rather breaks before a .method than inside a name
+const soft=e=>{let seen=false;for(const n of [...e.childNodes]){if(n.nodeType!==3){seen=true;continue}const P=[],t=n.data;let at=0;for(const m of t.matchAll(/->|\.(?=[a-z_]\w*[(.:])/g)){if(m[0]==='->'){P.push(t.slice(at,m.index),el('span','->','nb'));at=m.index+2}else if(t[m.index-1]!=='.'&&(seen||t.slice(0,m.index).trim())){P.push(t.slice(at,m.index),el('wbr'));at=m.index}}if(t.trim())seen=true;if(P.length)n.replaceWith(...P,t.slice(at))}e.style.setProperty('--h',/^ */.exec(e.textContent)[0].length+2+'ch')};
+const paint=s=>{const pre=el('pre');for(const l of s.split('\n')){const e=el('span',null,'ln');let at=0;for(const m of l.matchAll(RUST)){e.append(l.slice(at,m.index),el('span',m[0],'cslmkn'[m.slice(1).findIndex(x=>x!=null)]));at=m.index+m[0].length}e.append(l.slice(at),'\n');soft(e);pre.append(e)}return pre};
 const btn=(text,cls,f)=>{const b=el('button',text,cls);b.type='button';b.onclick=f;return b};
 const watch=i=>{go(cur.marks[i][0]+.05);shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})};
 const next=()=>{const k=D[D.indexOf(cur)+1];location.hash=`chapter-${k.n}`;show(k.n,0);v.play().catch(()=>{});scrollTo({top:0})};
@@ -369,7 +372,7 @@ function win(x,y,said,more){
   party={end:()=>{if(bye==null&&now>.35)bye=Math.min(now,still?3:END)}};box.onclick=party.end;draw(0);requestAnimationFrame(step);
 }
 // The parts where people work with code: lab.js
-const lab=LAB({el,btn,rich,sign,RUST,store,clock,watch,calm,win,cur:()=>cur});
+const lab=LAB({el,btn,soft,rich,sign,RUST,store,clock,watch,calm,win,cur:()=>cur});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop=b.offsetTop-m.offsetTop-m.clientHeight/3}
   seekbar(t);if($('details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);

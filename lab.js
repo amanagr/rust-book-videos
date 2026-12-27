@@ -39,7 +39,7 @@ const LAB = h => {
     put(code.slice(at));
     return L.map((r, i) => { const e = el('span', null, 'row' + (mark.has(i + 1) ? ' ' + cls : '')); e.dataset.n = i + 1; e.append(...r, '\n'); return e });
   };
-  const listing = (code, mark, cls) => { const p = el('pre', null, 'code calm'); p.append(...rows(code, mark, cls)); for (const e of p.children) { e.style.setProperty('--h', /^ */.exec(e.textContent)[0].length + 2 + 'ch'); for (const t of [...e.childNodes]) if (t.nodeType === 3 && t.data.includes('->')) t.replaceWith(...t.data.split(/(->)/).map(s => s === '->' ? el('span', s, 'nb') : s)) } return p }; // the rest of a long line goes below its own beginning
+  const listing = (code, mark, cls) => { const p = el('pre', null, 'code calm'); p.append(...rows(code, mark, cls)); for (const e of p.children) h.soft(e); return p }; // the rest of a long line goes below its own beginning
   // the lines of b that aren't in a, for showing what a solution changed
   const changed = (a, b) => {
     const A = a.split('\n'), B = b.split('\n'), T = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));

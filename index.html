@@ -274,7 +274,7 @@ footer{margin-top:36px;font-size:15px;opacity:.92}
 </div></div>
 <script src="stage.js?v=3a622093"></script>
 <script src="upright.js?v=4c14af91"></script>
-<script src="explain.js?v=58de9fa0"></script>
+<script src="explain.js?v=1521bb68"></script>
 <script src="errors.js?v=abd3a2c3"></script>
 <script src="lab.js?v=c8d52a2a"></script>
 <script src="review.js?v=bb8d8824"></script>
@@ -395,9 +395,13 @@ function win(x,y,said,more){
 }
 // The parts where people work with code: lab.js
 const explain=EXPLAIN({el});
-// "Explain with Google" below the video: a picture of the video, as it stands. A press stops it there
-const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(moment());return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
-talk.title='Opens Google in a new tab, with a picture of the video as it stands';talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
+// "Explain with Google" below the video: a picture of the video, as it stands. In Safari it's the code as text. A press stops the video there
+const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(moment()),s=SAFARI&&list?.[i];
+  if(s&&!/prototype/i.test(s.sc.sec+s.sc.build)){ // code from a prototype isn't public. For a part that shows some, the small page of the picture has another example
+    if(on?.i!==i)try{paint_()}catch{}
+    if(on?.i===i){const L=PANELS(on.X.items,u);return WORDS({n:cur.n,title:cur.title,head:s.sc.head,ask:ABOUT(L,s.sc.head||cur.title),text:L.map(x=>x.text).join('\n\n'),said:cur.lines.filter(l=>l[3]===i).map(l=>l[2]).join(' ')})}}
+  return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
+talk.title=`Opens Google in a new tab, with ${SAFARI?'the code in the video':'a picture of the video as it stands'}`;talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
 const visit=(c,i)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,c.marks[i][0]+.05);v.play().catch(()=>{});shell.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}else watch(i)}; // a part of any chapter
 const review=REVIEW({el,btn,rich,paint,sign,store,calm,clock,solved,explain,first:good,missed:q=>late[q.k],chapters:()=>D,watch:visit});
 const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,visit,chapters:()=>D,lab:()=>lab});

@@ -27,7 +27,7 @@ p:empty{display:none}
 </head>
 <body>
 <main>
-<h1 id="say" role="status">Opening Google with this picture…</h1>
+<h1 id="say" role="status">Opening Google…</h1>
 <p id="more"></p>
 <div id="here"></div>
 <div id="acts" hidden></div>
@@ -35,7 +35,7 @@ p:empty{display:none}
 <noscript>This page needs JavaScript.</noscript>
 <script>
 // google.html: the link "Explain with Google" below a video leads here. This page finds the picture of that moment, and goes on to Google with it and a question.
-// Google Lens fetches the picture by its address. A form that holds the picture would be simpler, but when another site sends a form, the browser leaves out some of Google's cookies. Then Google keeps the picture for another session than the one that opens the results, and Safari on an iPhone showed neither the picture nor any results.
+// Google Lens fetches the picture by its address. In Safari, Google's page stays empty then, and it does so, too, when the picture is sent with a form. So there, Google gets the code as text.
 // The address says which moment: #c=chapter &s=scene &t=seconds in the scene &of=how long the scene is &h=height of the upright picture, for a phone
 {
 const $=s=>document.querySelector(s),P=Object.fromEntries(new URLSearchParams(location.hash.slice(1))),c=+P.c,s=+P.s,id='ch'+String(c).padStart(2,'0');
@@ -47,22 +47,23 @@ const find=async()=>{
   const r=await fetch(`shots/${id}.json`,{cache:'no-cache'});if(!r.ok)throw Error(id);
   const J=await r.json(),S=J.scenes[s],of=+P.of||S.dur,t=(+P.t||0)*(Math.abs(of-S.dur)>.05?S.dur/of:1); // two scenes are longer on the other page, which has examples of its own there
   const L=S[+P.h>=1350?'tall':'wide'],[,name,ask,text]=L.find(x=>t<=x[0]+.02)||L.at(-1);
-  return{picture:new URL(`shots/${id}/${name}.webp`,location.href.split('#')[0]).href,ask:J.asks[ask],text:J.texts[text],head:S.head||J.title}};
+  return{picture:new URL(`shots/${id}/${name}.webp`,location.href.split('#')[0]).href,ask:J.asks[ask],text:J.texts[text],head:S.head,title:J.title}};
 const ready=new Promise(ok=>document.readyState==='complete'?ok():addEventListener('load',()=>setTimeout(ok),{once:true}));
 (async()=>{
   let now;try{now=await find()}catch(e){console.error(e);return say('The picture didn’t load.','Reload this page to try again.',course())}
-  const to=`https://lens.google.com/upload?url=${encodeURIComponent(now.picture)}&q=${encodeURIComponent(now.ask)}&vpw=${innerWidth}&vph=${innerHeight}&st=${Date.now()}`; // vpw, vph: how large the window is. st: when it started. Firefox sends them to Google Lens, too
+  const lens=`https://lens.google.com/upload?url=${encodeURIComponent(now.picture)}&q=${encodeURIComponent(now.ask)}&vpw=${innerWidth}&vph=${innerHeight}&st=${Date.now()}`; // vpw, vph: how large the window is. st: when it started. Firefox sends them to Google Lens, too
   const img=new Image();img.id='shot';img.alt='The picture from the video';[img.width,img.height]=+P.h>=1350?[819,1024]:[1024,576];img.src=now.picture;$('#here').replaceChildren(img);
+  await ready;const words=WORDS({n:c,...now}),to=SAFARI?words:lens;
   // whoever comes back from Google with the browser's Back button isn't sent there again
-  const been=()=>say('Google got this picture.','',way('Open Google again',to,'first'),way('Search with the code as text',GOOGLE([now.text?now.ask+':':`Explain this part of The Rust Book in detail: ${now.head}`,now.text])),course());
+  const been=()=>say(SAFARI?'Google got this as text.':'Google got this picture.','',way('Open Google again',to,'first'),...SAFARI?[]:[way('Search with the code as text',words)],course());
   addEventListener('pageshow',e=>{if(e.persisted)been()});
   let back=false;try{back=sessionStorage.getItem('been')===location.hash;sessionStorage.setItem('been',location.hash)}catch{}
-  await ready;if(back)return been();
+  if(back)return been();
   location.assign(to);
 })();
 addEventListener('hashchange',()=>location.reload());
 }
 </script>
-<script src="explain.js?v=58de9fa0"></script>
+<script src="explain.js?v=1521bb68"></script>
 </body>
 </html>

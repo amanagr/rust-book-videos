@@ -10,7 +10,7 @@ A companion to [The Rust Programming Language, Brown University edition](https:/
 - **Predict, then run**: 90 programs. Say whether one compiles, or what it prints, before you see the answer.
 - **Errors you've met**: a collection that fills up as you fix programs. It says in plain words what each error of the compiler means and what helps, with a small example. When one of them comes up again in another program, the page reminds you of it.
 - **Review**: some days later, a few of the questions that you got right come back above the video, so that you don't forget them. To try that right away, open the course with [`#review`](https://amanagr.github.io/rust-book-videos/#review) at the end of the address.
-- **Explain with Google**: a link below the video, and at each question, program and error. From a video, Google gets a picture of the moment you're at. In the other places it gets the code as text, together with a question about it.
+- **Explain with Google**: a link below the video, and at each question, program and error. From a video, Google gets a picture of the moment you're at. In Safari, and in all the other places, it gets the code as text, together with a question about it.
 - Your answers and your code are kept in your browser. There are no accounts.
 - Many examples come from [boq](https://github.com/zulip/boq), Zulip's event server in Rust, as of 24 December 2026.
 
@@ -28,7 +28,7 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `review.js`: brings questions back some days later.
 - `errors.js`, `errors.json`: the collection of the compiler's errors, and the words and examples in it.
 - `explain.js`: the links to Google, and the questions that go with them.
-- `google.html`: opens for a moment on the way from a video to Google. It finds the picture of that moment and goes on to Google Lens, which fetches the picture by its address.
+- `google.html`: opens for a moment on the way from a video to Google. It finds the picture of that moment and goes on to Google Lens, which fetches the picture by its address. Safari goes to Google without it, with the code as text, because Google showed an empty page for a picture there.
 - `shots/`: these pictures. Every moment of a video at which nothing moves has two, one for a computer and one for a phone. `shots/chNN.json` says which picture belongs to which moment, and what to ask about it.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.
 

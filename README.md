@@ -34,7 +34,7 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `shots/`: these pictures. Every moment of a video at which nothing moves has two, one for a computer and one for a phone. `shots/chNN.json` says which picture belongs to which moment, and what to ask about it.
 - `voice/chNN.mp4`: the voice, with an empty picture. A phone keeps its screen on for a film, but not for a sound.
 
-Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, `t` gives a wide view, and `/` searches all videos.
+Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, `t` gives a wide view, `/` searches all videos, and `a` to `d` answer the question on the screen.
 
 ## Credits
 

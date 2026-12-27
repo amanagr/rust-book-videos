@@ -283,6 +283,7 @@ footer p{opacity:.92}
 #hits li button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:2px 12px;width:100%;min-height:0;padding:9px 12px 10px 0;border-radius:11px;background:none;box-shadow:none;text-align:left;font-weight:400;line-height:1.4}
 #hits li button:active{transform:none}
 #hits li button:hover{background:rgba(255,255,255,.09)}
+@media(pointer:fine){#hits form:focus-within~div section:first-of-type li:first-child button{background:rgba(255,255,255,.09)}} /* the one that Enter opens */
 #hits li button:focus-visible{outline-width:3px;outline-offset:-3px}
 #hits time{text-align:right;color:#c6c9f0;font-variant-numeric:tabular-nums}
 #hits li strong{font-weight:600}

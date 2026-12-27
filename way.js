@@ -55,8 +55,9 @@ const WAY = h => {
   };
   let due = 0; const soon = () => { due ||= requestAnimationFrame(() => { due = 0; look() }) }; addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
   new ResizeObserver(() => { document.documentElement.style.setProperty('--lid', lid() + 'px'); soon() }).observe(bar);
-  // to one of the four. The programs come a moment after the chapter
+  // to one of the four. The programs come a moment after the chapter. The voice doesn't go on while somebody works on something else
   const to = async (k, focus) => {
+    if (k !== 'video') h.hush();
     if (k === 'run' || k === 'fix') await h.parts(); const e = $(AT[k]); if (e.hidden) return; await h.leave(); glide(e);
     if (focus) e.querySelector('.ask,.big')?.focus({ preventScroll: true });
   };

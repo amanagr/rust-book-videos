@@ -40,7 +40,7 @@ const FIND = h => {
       if (rest.length) s.append(btn(`${rest.length} more part${rest.length > 1 ? 's' : ''} of this video`, 'rest-of', e => { const li = rest.map(row); o.append(...li); e.currentTarget.remove(); li[0].firstChild.focus() })); return s;
     }));
   };
-  form.onsubmit = e => { e.preventDefault(); list.querySelector('li button')?.click() };
+  form.onsubmit = e => { e.preventDefault(); if (matchMedia('(pointer:coarse)').matches) input.blur(); else list.querySelector('li button')?.click() }; // Enter opens the first one. On a phone, this key only puts the keyboard away, which covers what was found
   input.oninput = draw;
   box.onkeydown = e => { // Escape closes it at once, where a browser would only empty the field. The arrow keys go through what was found
     if (e.key === 'Escape') { e.preventDefault(); return box.close() } const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const B = [input, ...list.querySelectorAll('button')], i = B.indexOf(document.activeElement); B[Math.max(0, Math.min(B.length - 1, i + d))].focus();

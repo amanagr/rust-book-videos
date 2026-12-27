@@ -18,7 +18,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="stage.css?v=7e7b6adf">
 <link rel="stylesheet" href="lab.css?v=2a8db6ec">
-<link rel="stylesheet" href="page.css?v=c18dcd72">
+<link rel="stylesheet" href="page.css?v=d68a1b7c">
 </head>
 <body>
 <div id="page"><div class="wrap">
@@ -112,7 +112,7 @@
 <input id="find" type="search" placeholder="Search this chapter" aria-label="Search this chapter" autocomplete="off">
 <div id="text"></div></details>
 <footer><p>Follows <a href="https://rust-book.cs.brown.edu" target="_blank" rel="noopener">The Rust Programming Language, Brown University edition</a>. The code from Zulip’s server is from <a href="https://github.com/zulip/boq" target="_blank" rel="noopener">boq</a> on 24 December 2026. The Rust examples and all code in the quizzes and exercises were checked with the compiler, and the voice is computer-made.</p><p>This is an unofficial companion to the book, written with Claude. <a href="https://github.com/amanagr/rust-book-videos" target="_blank" rel="noopener">Source and licenses</a></p>
-<p id="shortcuts"><span><kbd>Space</kbd> plays and pauses</span><span><kbd>←</kbd><kbd>→</kbd> jump 10 seconds</span><span><kbd>f</kbd> fills the screen</span><span><kbd>t</kbd> makes the video wide</span><span><kbd>/</kbd> searches all videos</span></p></footer>
+<p id="shortcuts"><span><kbd>Space</kbd> plays and pauses</span><span><kbd>←</kbd><kbd>→</kbd> jump 10 seconds</span><span><kbd>f</kbd> fills the screen</span><span><kbd>t</kbd> makes the video wide</span><span><kbd>/</kbd> searches all videos</span><span><kbd>a</kbd><kbd>b</kbd><kbd>c</kbd><kbd>d</kbd> answer a question</span></p></footer>
 </div></div>
 <script src="stage.js?v=3a622093"></script>
 <script src="upright.js?v=4c14af91"></script>
@@ -120,8 +120,8 @@
 <script src="errors.js?v=5975d23d"></script>
 <script src="lab.js?v=bfda8e71"></script>
 <script src="review.js?v=5802aef1"></script>
-<script src="way.js?v=78cdebcf"></script>
-<script src="find.js?v=5bafb3b1"></script>
+<script src="way.js?v=9b3547c8"></script>
+<script src="find.js?v=6b1059fd"></script>
 <script>
 {
 const FIELD={cobalt:['#2C39C9','#1E288F'],plum:['#8B1D6E','#631350'],pine:['#0A6A56','#064A3C'],clay:['#A33C17','#742A0F']}; // the ground of the page, and the darker one of some sections
@@ -146,11 +146,13 @@ const start=()=>{if(v.duration&&v.currentTime>v.duration-.3)v.currentTime=0;v.pl
 const cues=lines=>{for(const c of[...track.cues||[]])track.removeCue(c);
   for(const[a,b,s]of lines){const rows=[];let row='';for(const w of s.split(' ')){if((row+' '+w).length>84){rows.push(row);row=w}else row=(row+' '+w).trim()}rows.push(row);
     let t=a;const all=rows.join('').length;for(const r of rows){const d=(b-a)*r.length/all;const c=new VTTCue(t,t+d,r);track.addCue(c);t+=d}}words()};
+// after a break, a video goes on at the start of the sentence, and after more than an hour at the start of the part
+const resume=c=>{const s=store.get(),t=s.at?.[c.n]??0;if(!t||t>c.dur-15)return 0;let i=0;c.marks.forEach((m,k)=>{if(t>=m[0])i=k});const a=i?c.marks[i][0]+.05:0,l=c.lines.filter(l=>l[0]<=t).pop();return l&&Date.now()-s.when?.[c.n]<36e5?Math.max(a,l[0]):a};
 function show(n,start){
   const c=D.find(x=>x.n===n);if(!c||c===cur)return;cur=c;['--field','--deep'].forEach((x,i)=>document.documentElement.style.setProperty(x,FIELD[c.set][i]));
   document.querySelectorAll('nav a').forEach(a=>{if(+a.dataset.n!==n)return a.removeAttribute('aria-current');a.setAttribute('aria-current','true');const N=a.parentNode;N.scrollLeft=a.offsetLeft-N.offsetLeft-(N.clientWidth-a.offsetWidth)/2});
   $('h2').textContent=c.title;shell.removeAttribute('data-begun');shell.classList.remove('plain');clear();v.src=c.voice;v.playbackRate=v.defaultPlaybackRate=+$('#speed').value;
-  $('#wait').hidden=true;soon=false;const left=store.get().at?.[n]??0;want=start??(left>c.dur-15?0:left);cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
+  $('#wait').hidden=true;soon=false;want=start??resume(c);cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
   let sec=c.marks[0][2];$('#marks').replaceChildren(...c.marks.map(([t,name,s],i)=>{const li=el('li'),b=el('button');if(s!==sec){sec=s;li.append(el('h4',s===`Chapter ${n}`?'To finish':s))}b.type='button';b.append(el('time',clock(t)),el('span',i?name:'Start'));b.onclick=()=>{go(t+.05);if(list_())parts_(false),glide(shell)};li.append(b);return li}));parts_(false);
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
@@ -189,7 +191,7 @@ function quiz(i,focus){
   const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();review.plan();quiz(0,true)};
   const keys=()=>{const K=$('#qkeys'),was=new Map([...K.children].map(e=>[e.dataset.k,[e.offsetLeft,e.offsetTop]])),r=L.filter(solved).length,m=L.filter(missed).length;
     $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`+(L.some(x=>x.hard)?`, the last ${L.filter(x=>x.hard).length} are very advanced`:'');
-    K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,(x.hard?'hard ':'')+k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}`);if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));rows();
+    K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,(x.hard?'hard ':'')+k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}${x.hard?', very advanced':''}`);if(x.hard)b.title='Very advanced';if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));rows();
     if(!calm())for(const e of K.children){const p=was.get(e.dataset.k);if(!p)continue;const x=p[0]-e.offsetLeft,y=p[1]-e.offsetTop;if(!x&&!y)continue;const far=e.dataset.k===q?.k;if(far)e.style.zIndex=1;
       e.animate([{transform:`translate(${x}px,${y}px)`},...far?[{transform:`translate(${x/2}px,${y/2-30}px) scale(1.18)`}]:[],{transform:'none'}],{duration:far?620:420,easing:far?'ease-in-out':'cubic-bezier(.3,1.2,.5,1)'})}};
   if(q){
@@ -256,7 +258,7 @@ const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(mom
     if(on?.i===i){const L=PANELS(on.X.items,u);return WORDS({n:cur.n,title:cur.title,head:s.sc.head,ask:ABOUT(L,s.sc.head||cur.title),text:L.map(x=>x.text).join('\n\n'),said:cur.lines.filter(l=>l[3]===i).map(l=>l[2]).join(' ')})}}
   return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
 talk.title=`Opens Google in a new tab, with ${SAFARI?'the code in the video':'a picture of the video as it stands'}`;talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
-const way=WAY({el,btn,sign,store,calm,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),again:()=>go(0),place:()=>place(),leave:async()=>{if(!full())return;await fill(false);await new Promise(ok=>setTimeout(ok,120))}});
+const way=WAY({el,btn,sign,store,calm,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),again:()=>go(0),place:()=>place(),hush:()=>v.pause(),leave:async()=>{if(!full())return;await fill(false);await new Promise(ok=>setTimeout(ok,120))}});
 const find=FIND({el,btn,clock,at,chapters:()=>D});
 const review=REVIEW({el,btn,rich,paint,sign,icon,store,calm,clock,solved,explain,lid:way.lid,follow,first:good,missed:q=>late[q.k],chapters:()=>D,watch:visit});
 const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,visit,chapters:()=>D,lab:()=>lab});
@@ -265,7 +267,7 @@ const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop+=b.getBoundingClientRect().top-m.getBoundingClientRect().top-m.clientHeight/3;$('#parts small').textContent=`Part ${i+1} of ${B.length}`;$('#parts b').textContent=i?cur.marks[i][1]:'Start'}
   if(!v.paused&&t>(cur.marks[i][0]+(cur.marks[i+1]?.[0]??cur.dur))/2)way.saw(cur,i);
   seekbar(t);talk.aim();if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
-  if(Math.abs(t-said)>4){said=t;store.set({last:cur.n,at:{...store.get().at,[cur.n]:Math.floor(t)}})}};
+  if(Math.abs(t-said)>4){said=t;const s=store.get();store.set({last:cur.n,at:{...s.at,[cur.n]:Math.round(t*100)/100},when:{...s.when,[cur.n]:Date.now()}})}};
 async function whole(c){ // the server can't jump inside this file: load all of it, then jump
   if(c.busy)return;c.busy=true;const wait=$('#wait');wait.hidden=false;try{const r=await fetch(source(c));if(!r.ok)throw 0;const size=+r.headers.get('content-length')||0,parts=[];let n=0;for(const rd=r.body.getReader();;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(c!==cur)return;wait.textContent=`Loading ${Math.round(n/1e6)}${size?` of ${Math.round(size/1e6)}`:''} MB`}
     if(c===cur){const play=soon||!v.paused;soon=false;want=want||v.currentTime;v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));if(play)v.play().catch(()=>{});wait.hidden=true}}catch{if(c===cur)failed()}finally{c.busy=false}}
@@ -280,12 +282,16 @@ $('#cc').onclick=()=>{caps(!cc);store.set({cc})};
 $('#speed').onchange=e=>{v.playbackRate=v.defaultPlaybackRate=+e.target.value;store.set({speed:e.target.value})};
 $('#next').onclick=next;
 $('#find').oninput=e=>{const q=e.target.value.trim().toLowerCase();for(const s of $('#text').children)s.hidden=q&&!s.textContent.toLowerCase().includes(q)};
+// A to D pick an answer of the question on the screen, in the quiz or the review. The next step gets the focus, so Enter goes on
+const answer=k=>{const b=[...document.querySelectorAll('.qbody .opts')].find(e=>{const r=e.getBoundingClientRect(),y=(r.top+r.bottom)/2;return y>way.lid()&&y<innerHeight})?.children[k];if(!b||b.hasAttribute('aria-disabled'))return false;b.click();b.closest('section').querySelector('.qgo .go')?.focus({preventScroll:true});return true};
 // Space plays and pauses, ← and → jump 10 seconds, f fills the screen, t is the wide view, / searches: from anywhere, except while typing or on a control that was reached with Tab
 const KEYS={' ':'play',ArrowLeft:-10,ArrowRight:10,f:'full',F:'full',t:'wide',T:'wide'};
 let tabbed=false,held=false,leapt=0;
 addEventListener('pointerdown',()=>{tabbed=false},true);
 addEventListener('keydown',e=>{if(party){party.end();if(!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopImmediatePropagation()}return}if(find.isOpen())return;if(e.key==='Tab')tabbed=true;
-  if(e.key==='/'&&cur&&!full()&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('textarea,select,input:not([type=range])')){e.preventDefault();return find.open()}
+  if(cur&&!full()&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('textarea,select,input:not([type=range])')){
+    if(e.key==='/'){e.preventDefault();return find.open()}
+    if(/^[a-d]$/i.test(e.key)&&!e.repeat&&answer('abcd'.indexOf(e.key.toLowerCase())))return e.preventDefault()}
   if(e.key==='Escape'&&full()&&!document.fullscreenElement)return fill(false);const k=KEYS[e.key];
   if(!k||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!cur||e.target.closest?.('textarea,'+(!tabbed?'input:not([type=range])':k==='play'?'input:not([type=range]),button,select,summary':k==='full'||k==='wide'?'input:not([type=range]),select':'input:not(#pos),select')))return;
   e.preventDefault(); // the checks after setTimeout: the browser's own key may have acted, too
@@ -334,8 +340,8 @@ function place(){ // which of the two layouts, and how large
 const make=i=>{const s=list[i],root=el('div',null,'stage');root.style.cssText=`width:${size.W}px;height:${size.H}px;visibility:hidden`;view.append(root);return{i,root,X:makeStage(root,s.sc,s.tm,s.prev,size.W<size.H?size:undefined)}};
 // some browsers move the time of a film in steps, so in between it goes on with the computer's clock
 const moment=()=>{const t=v.readyState?want||v.currentTime:want;if(v.paused||v.seeking||v.readyState<3){last=null;return t}const p=performance.now();if(!last){last={t,p};return t}let g=last.t+(p-last.p)/1000*v.playbackRate;const d=t-g;g+=Math.abs(d)>.15?d:d*.08;last={t:g,p};return g};
-// the scene at the moment t of the chapter, the moment in it, and how long it is. Before the start: the title. At the end: what to remember stays
-const here=t=>{const L=list||cur.marks.map(([a],k)=>({a,b:cur.marks[k+1]?.[0]??cur.dur}));let i=L.findIndex(s=>t<s.b);if(i<0)i=L.length-1;const{a,b}=L[i],u=t-a;return{i,u:v.paused&&!i&&u<2.6?2.6:i===L.length-1?Math.min(u,b-a-.32):u,of:b-a}};
+// the scene at the moment t of the chapter, the moment in it, and how long it is. A video that hasn't been started shows no scene that is just coming or going. At the end: what to remember stays
+const here=t=>{const L=list||cur.marks.map(([a],k)=>({a,b:cur.marks[k+1]?.[0]??cur.dur}));let i=L.findIndex(s=>t<s.b);if(i<0)i=L.length-1;const{a,b}=L[i],u=t-a;const wait=!shell.hasAttribute('data-begun');return{i,u:v.paused&&(wait||!i)&&u<2.6?2.6:wait||i===L.length-1?Math.min(u,b-a-.32):u,of:b-a}};
 const paint_=()=>{const t=moment(),{i,u:at}=here(t);
   if(on?.i!==i){const was=on;if(ahead&&ahead.i!==i){ahead.root.remove();ahead=null}on=ahead||make(i);ahead=null;on.root.style.visibility='';was?.root.remove()}
   const s=list[i],u=t-s.a,left=s.b-t;on.X.run(at);

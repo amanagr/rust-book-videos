@@ -29,9 +29,9 @@ const LAB = h => {
   const later = (f, ms) => setTimeout(f, ms), touch = matchMedia('(pointer:coarse)');
   const link = (text, href) => { const a = el('a', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a };
   const typed = { // what people typed, by exercise
-    all: () => { try { return JSON.parse(localStorage.getItem('rust-book-code')) || {} } catch { return {} } },
+    all: () => KEPT.get('rust-book-code'),
     get: k => typed.all()[k],
-    set: (k, s) => { const o = typed.all(); if (s == null) delete o[k]; else o[k] = s; try { localStorage.setItem('rust-book-code', JSON.stringify(o)); localStorage.setItem('rust-book-wrote', JSON.stringify({ ...JSON.parse(localStorage.getItem('rust-book-wrote')), [k]: Date.now() })) } catch { } h.typed() }, // and when they did
+    set: (k, s) => { const o = typed.all(); if (s == null) delete o[k]; else o[k] = s; KEPT.set('rust-book-code', o); KEPT.set('rust-book-wrote', { ...KEPT.get('rust-book-wrote'), [k]: Date.now() }); h.typed() }, // and when they did
   };
 
   // ---------- code in colours, as rows with numbers. Long lines wrap

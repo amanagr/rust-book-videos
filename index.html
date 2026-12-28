@@ -119,12 +119,12 @@
 <script src="upright.js?v=4c14af91"></script>
 <script src="explain.js?v=d286ad7e"></script>
 <script src="errors.js?v=a138927f"></script>
-<script src="lab.js?v=dd42f252"></script>
+<script src="lab.js?v=b6041188"></script>
 <script src="review.js?v=90eba8e6"></script>
 <script src="way.js?v=466769bf"></script>
 <script src="find.js?v=6b1059fd"></script>
 <script src="qr.js?v=0a1b0285"></script>
-<script src="sync.js?v=a8f68362"></script>
+<script src="sync.js?v=f57ab505"></script>
 <script>
 {
 const FIELD={cobalt:['#2C39C9','#1E288F'],plum:['#8B1D6E','#631350'],pine:['#0A6A56','#064A3C'],clay:['#A33C17','#742A0F']}; // the ground of the page, and the darker one of some sections
@@ -132,7 +132,7 @@ const $=s=>document.querySelector(s),v=$('video');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 // what somebody has done, in this browser. Work on a chapter makes it the last one. put: a whole new state, which came from another device. What belongs to this one (wide, cc, speed, vol) stays
-const store={get:()=>{try{return JSON.parse(localStorage.getItem('rust-book-videos'))||{}}catch{return{}}},keep:o=>{try{localStorage.setItem('rust-book-videos',JSON.stringify(o))}catch{}clearTimeout(lights);lights=setTimeout(()=>way.paint(),40)},
+const store={get:()=>KEPT.get('rust-book-videos'),keep:o=>{KEPT.set('rust-book-videos',o);clearTimeout(lights);lights=setTimeout(()=>way.paint(),40)},
   set:o=>{if(cur&&(o.quiz||o.guess||o.fixed))o={...o,last:cur.n,came:Date.now()};store.keep({...store.get(),...o});sync.wrote(Object.keys(o))},put:s=>store.keep({...Object.fromEntries(Object.entries(store.get()).filter(([k])=>!SYNC_KEYS.includes(k))),...s})};let lights=0;
 let D=[],cur=null,want=0,soon=false,spans=[],said=0,parts=null; // parts: a promise that the programs of the chapter are on the page
 const track=v.addTextTrack('captions','English','en');track.mode='hidden';

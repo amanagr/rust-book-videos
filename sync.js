@@ -3,6 +3,13 @@
 // The page in Claude keeps it with the account of whoever reads the page. The public page has no accounts: there, a QR code or a link takes it along.
 // The functions in capital letters need no page, and sync.mjs tests them
 
+// What the browser keeps for the page. Where it doesn't let a page keep anything, the page remembers it for as long as it's open
+const KEPT = {
+  here: {},
+  get: k => { try { return JSON.parse(KEPT.here[k] ?? localStorage.getItem(k)) || {} } catch { return {} } },
+  set: (k, o) => { const t = JSON.stringify(o); try { localStorage.setItem(k, t); delete KEPT.here[k] } catch { KEPT.here[k] = t } },
+};
+
 // What the page's store knows about the course. The rest in there (wide, cc, speed, vol) belongs to the device.
 // told: question -> when it was last answered. since: chapter -> when its quiz was started over. undone: program -> when its prediction was taken back. came: when somebody came to the chapter in last
 const SYNC_KEYS = ['quiz', 'told', 'late', 'tries', 'round', 'since', 'fixed', 'guess', 'undone', 'met', 'trying', 'review', 'today', 'seen', 'at', 'when', 'last', 'came'];
@@ -142,9 +149,9 @@ const SYNC_FIND = text => { // a whole address, or only the end of it
 // ---------- on the page. The page calls SYNC with its helpers
 const SYNC = h => {
   const { el, btn, store } = h, pub = !!document.querySelector('meta[name=playground]'), HOME = pub ? location.origin + location.pathname : 'https://amanagr.github.io/rust-book-videos/', key = document.querySelector('#sync'), light = key.querySelector('i');
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {} } catch { return {} } }, write = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)) } catch { } };
+  const { get: read, set: write } = KEPT;
   const PLACE = ['at', 'when', 'last', 'came', 'seen'], now = () => SYNC_PART(store.get()), few = (n, one, more) => `${n} ${n === 1 ? one : more}`, list = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0] || '';
-  let Q = null; // from SYNC_MAP, as soon as the page has its chapters
+  let Q = null, early = false; // from SYNC_MAP, as soon as the page has its chapters
   const put = (s, all) => { const was = store.get(); store.put(s); h.renew(was, { all }) };
 
   // ---------- the page in Claude: two documents that only this person can read, one with the progress and one with the code that they typed
@@ -236,7 +243,7 @@ const SYNC = h => {
   };
   const tell = () => { const s = state === 'saving' ? 'saved' : state, sign = p(SAYS[state][2]); sign.dataset.is = state; document.querySelector('#sync-title').textContent = SAYS[s][0]; line.replaceChildren(sign, p(SAYS[s][1])) };
   const open = () => {
-    if (!Q || box.open) return; h.hush(); const c = count(now()), has = words(c, ' right');
+    early = !Q; if (!Q || box.open) return; h.hush(); const c = count(now()), has = words(c, ' right');
     if (pub) return show('Go on with another device', p(`What you’ve done is kept in this browser${has ? `: ${has}` : ''}. Take it along with a link, and the other device adds it to what it has.`), ways('The link opens this page with everything that you’ve done:'),
       p(`The code that you typed stays here.${h.safari ? ' And a tip: Safari deletes what a page keeps when you don’t use the page for a week. With a link in your notes, you get everything back.' : ''}`, true), paste('Did you get a link from your other device? Open it, or'));
     const d = el('details'); d.open = !['saved', 'saving', 'late', 'look'].includes(state); // where the account can't be used, a link is the other way
@@ -251,6 +258,6 @@ const SYNC = h => {
     const undo = btn('Undo', '', () => { put(old, true); hold = false; box.close() }), on = btn('', 'go', () => { box.close(); h.look() }); on.append(c ? `Go on with chapter ${c.n}` : 'Go on');
     show(news ? 'Your progress is here' : 'You’re up to date', p(news ? `${a.quiz + a.fixed + a.guess + a.parts ? 'Added to what was here already' : 'It came along with the link'}: ${news}.` : 'Everything in this link was here already.'), lost, row(on, news ? undo : null));
   };
-  const start = () => { Q = SYNC_MAP(h.chapters()); say(); if (!pub) connect() };
+  const start = () => { Q = SYNC_MAP(h.chapters()); say(); if (!pub) connect(); if (early) open() }; // early: somebody pressed the key while the page was still loading
   key.onclick = open; return { start, open, take, wrote, typed: () => touched(DOCS.code, 4000), isOpen: () => box.open };
 };

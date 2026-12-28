@@ -108,5 +108,5 @@ const ERRORS = h => {
     });
     return box;
   };
-  return { seen, gain, known, show, ready };
+  return { seen, gain, known, show, ready, paint: draw };
 };

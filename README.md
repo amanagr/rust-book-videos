@@ -12,6 +12,7 @@ A companion to [The Rust Programming Language, Brown University edition](https:/
 - **Review**: some days later, a few of the questions that you got right come back above the video, so that you don't forget them. To try that right away, open the course with [`#review`](https://amanagr.github.io/rust-book-videos/#review) at the end of the address.
 - **Explain with Google**: a link below the video, and at each question, program and error. From a video, Google gets a picture of the moment you're at. In Safari, and in all the other places, it gets the code as text, together with a question about it.
 - Your answers and your code are kept in your browser. There are no accounts.
+- **Other devices**: the key with the laptop and the phone, at the top of the page, makes a QR code and a link that hold everything you've done. Open the link on another device, and it's added to what is there already. All of it is in the part of the address after the `#`, which a browser doesn't send to the server. The code that you typed isn't in it.
 - Many examples come from [boq](https://github.com/zulip/boq), Zulip's event server in Rust, as of 24 December 2026.
 
 This is an unofficial companion. The pictures, the spoken words and the questions were written with Claude, and the voice is computer-made. The Rust examples and all code in the quizzes and exercises were checked with the compiler (Rust 1.100), but mistakes are still possible.
@@ -28,6 +29,8 @@ It's a plain web page without a build step. To try a change, serve this folder w
 - `data.json`: the parts, captions, links and questions.
 - `lab.js`, `lab.css`: the programs to fix, with their editor, and the programs to predict. `lab/chNN.json` holds the programs, and `lab/chNN.known.json` what the compiler says about their likely versions, for when the Playground doesn't answer.
 - `review.js`: brings questions back some days later.
+- `sync.js`: puts together what somebody has done on several devices, so that nothing gets lost and the order doesn't matter, and packs it into a link. This page also exists inside Claude, where it's saved with the reader's account instead.
+- `qr.js`: makes the QR code.
 - `errors.js`, `errors.json`: the collection of the compiler's errors, and the words and examples in it.
 - `explain.js`: the links to Google, and the questions that go with them. They open the normal search. Google's AI mode waited some seconds on an iPhone, and then asked if it may go on.
 - `google.html`: opens for a moment on the way from a video to Google. It finds the picture of that moment and goes on to Google Lens, which fetches the picture by its address. Safari goes to Google without it, with the code as text, because Google showed an empty page for a picture there.
@@ -41,6 +44,7 @@ Space plays and pauses, the arrow keys jump 10 seconds, `f` fills the screen, `t
 - The course follows [The Rust Programming Language](https://doc.rust-lang.org/book/) by Steve Klabnik, Carol Nichols and Chris Krycho, with contributions from the Rust community, in the [edition](https://github.com/cognitive-engineering-lab/rust-book) of the Cognitive Engineering Lab at Brown University. Some examples are from the book (MIT or Apache-2.0).
 - The code from boq is under the Apache License 2.0. Some of it is shortened.
 - Fonts: Fira Sans, Fira Mono and Noto Sans Devanagari, under the SIL Open Font License 1.1.
+- The QR code follows the [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) of Project Nayuki, under the MIT License.
 - The voice was made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M).
 
 The license texts are in `licenses/`.

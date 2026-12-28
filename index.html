@@ -18,7 +18,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="stage.css?v=7e7b6adf">
 <link rel="stylesheet" href="lab.css?v=2a8db6ec">
-<link rel="stylesheet" href="page.css?v=03a1730a">
+<link rel="stylesheet" href="page.css?v=8ee976f1">
 </head>
 <body>
 <div id="page"><div class="wrap">
@@ -34,6 +34,7 @@
 <h1>The Rust Book in twenty-one videos</h1>
 <p id="intro">The Brown University edition, explained out loud, with examples from Zulip’s Rust server.</p>
 <button id="look" type="button" aria-haspopup="dialog" title="Search all videos (/)"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M15 5.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM22 22l7 7"/></svg><span>Search all videos</span><kbd aria-hidden="true">/</kbd></button>
+<button id="sync" type="button" aria-haspopup="dialog" title="Your progress on your other devices"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M6 21V10.5a3 3 0 0 1 3-3h15.5a3 3 0 0 1 3 3V11M3 26.5h13.5M23 15.5h5.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2v-8.5a2 2 0 0 1 2-2z"/></svg><span>Other devices</span><i aria-hidden="true"></i></button>
 </header>
 <nav aria-label="Chapters">
 <a href="#chapter-1" data-n="1"><b>1</b><span>First steps</span></a>
@@ -94,7 +95,7 @@
 </div>
 <p id="wait" role="status" hidden></p>
 <div class="under"><div class="acts">
-<button id="back" type="button" hidden></button><button id="next" type="button"></button></div></div>
+<button id="back" type="button" hidden></button><button id="there" type="button" hidden></button><button id="next" type="button"></button></div></div>
 </section>
 <aside><h3>In this video</h3><button id="parts" type="button" aria-expanded="false" aria-controls="marks"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M13 9.5h16M13 17h16M13 24.5h16M5.5 9.5h.2M5.5 17h.2M5.5 24.5h.2"/></svg><span><small></small><b></b></span></button><ol id="marks"></ol></aside>
 </div>
@@ -117,18 +118,22 @@
 <script src="stage.js?v=3a622093"></script>
 <script src="upright.js?v=4c14af91"></script>
 <script src="explain.js?v=d286ad7e"></script>
-<script src="errors.js?v=5589bd12"></script>
-<script src="lab.js?v=e57eb37b"></script>
-<script src="review.js?v=aaee83c2"></script>
-<script src="way.js?v=6e1d8aec"></script>
+<script src="errors.js?v=a138927f"></script>
+<script src="lab.js?v=dd42f252"></script>
+<script src="review.js?v=90eba8e6"></script>
+<script src="way.js?v=466769bf"></script>
 <script src="find.js?v=6b1059fd"></script>
+<script src="qr.js?v=0a1b0285"></script>
+<script src="sync.js?v=a8f68362"></script>
 <script>
 {
 const FIELD={cobalt:['#2C39C9','#1E288F'],plum:['#8B1D6E','#631350'],pine:['#0A6A56','#064A3C'],clay:['#A33C17','#742A0F']}; // the ground of the page, and the darker one of some sections
 const $=s=>document.querySelector(s),v=$('video');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-const store={get:()=>{try{return JSON.parse(localStorage.getItem('rust-book-videos'))||{}}catch{return{}}},set:o=>{try{localStorage.setItem('rust-book-videos',JSON.stringify({...store.get(),...o}))}catch{}clearTimeout(lights);lights=setTimeout(()=>way.paint(),40)}};let lights=0;
+// what somebody has done, in this browser. Work on a chapter makes it the last one. put: a whole new state, which came from another device. What belongs to this one (wide, cc, speed, vol) stays
+const store={get:()=>{try{return JSON.parse(localStorage.getItem('rust-book-videos'))||{}}catch{return{}}},keep:o=>{try{localStorage.setItem('rust-book-videos',JSON.stringify(o))}catch{}clearTimeout(lights);lights=setTimeout(()=>way.paint(),40)},
+  set:o=>{if(cur&&(o.quiz||o.guess||o.fixed))o={...o,last:cur.n,came:Date.now()};store.keep({...store.get(),...o});sync.wrote(Object.keys(o))},put:s=>store.keep({...Object.fromEntries(Object.entries(store.get()).filter(([k])=>!SYNC_KEYS.includes(k))),...s})};let lights=0;
 let D=[],cur=null,want=0,soon=false,spans=[],said=0,parts=null; // parts: a promise that the programs of the chapter are on the page
 const track=v.addTextTrack('captions','English','en');track.mode='hidden';
 // v is a small film: the voice, with an empty picture. With a film, a phone keeps its screen on. The picture itself is drawn over it
@@ -151,21 +156,21 @@ const resume=c=>{const s=store.get(),t=s.at?.[c.n]??0;if(!t||t>c.dur-15)return 0
 function show(n,start){
   const c=D.find(x=>x.n===n);if(!c||c===cur)return;cur=c;['--field','--deep'].forEach((x,i)=>document.documentElement.style.setProperty(x,FIELD[c.set][i]));
   document.querySelectorAll('nav a').forEach(a=>{if(+a.dataset.n!==n)return a.removeAttribute('aria-current');a.setAttribute('aria-current','true');const N=a.parentNode;N.scrollLeft=a.offsetLeft-N.offsetLeft-(N.clientWidth-a.offsetWidth)/2});
-  $('h2').textContent=c.title;shell.removeAttribute('data-begun');shell.classList.remove('plain');clear();v.src=c.voice;v.playbackRate=v.defaultPlaybackRate=+$('#speed').value;
-  $('#wait').hidden=true;soon=false;want=start??resume(c);cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
+  $('h2').textContent=c.title;shell.removeAttribute('data-begun');shell.classList.remove('plain');$('#there').hidden=true;clear();v.src=c.voice;v.playbackRate=v.defaultPlaybackRate=+$('#speed').value;
+  $('#wait').hidden=true;soon=false;said=want=start??resume(c);cues(c.lines);pos.max=c.dur;ticks(c);draw(c);
   let sec=c.marks[0][2];$('#marks').replaceChildren(...c.marks.map(([t,name,s],i)=>{const li=el('li'),b=el('button');if(s!==sec){sec=s;li.append(el('h4',s===`Chapter ${n}`?'To finish':s))}b.type='button';b.append(el('time',clock(t)),el('span',i?name:'Start'));b.onclick=()=>{go(t+.05);if(list_())parts_(false),glide(shell)};li.append(b);return li}));parts_(false);
   $('#recap').replaceChildren(...c.recap.map((s,i)=>{const li=el('li');li.append(el('b',i+1),el('span',s));return li}));
   $('#book div').replaceChildren(...c.links.map(([k,s,u])=>{const a=el('a');a.href=u;a.target='_blank';a.rel='noopener';a.append(el('b',k),el('span',s));return a}));
   spans=[];$('#find').value='';$('#text').replaceChildren(...c.marks.map(([t,name],i)=>{const s=el('section'),p=el('p');s.append(el('h4',i?name:'Start'),p);for(const l of c.lines)if(l[3]===i){const x=el('span',l[2]);x.onclick=()=>go(l[0]);spans.push([l,x]);p.append(x,' ')}return s}));
-  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){const R=line(c.quiz),q=R.find(fresh)||R.find(missed);$('#qkeys').replaceChildren();quiz(q?c.quiz.indexOf(q):c.quiz.length)}parts=lab.show(c);parts.then(way.soon);way.show(c);
+  const k=D[D.indexOf(c)+1];$('#next').hidden=!k;if(k)$('#next').textContent=`Next: ${k.short}`;tick(true);$('#quiz').hidden=!c.quiz?.length;if(c.quiz?.length){$('#qkeys').replaceChildren();begin()}used.clear();parts=lab.show(c);parts.then(way.soon);way.show(c);
 }
 // where there's no room beside the picture, the list of its parts is one line that opens
 const list_=()=>getComputedStyle($('#parts')).display!=='none',parts_=on=>{$('aside').classList.toggle('open',on);$('#parts').setAttribute('aria-expanded',on)};$('#parts').onclick=()=>parts_(!$('aside').classList.contains('open'));
 // The quiz: one question at a time. A missed question moves to the end, and there its second version (alt) is asked.
-// Miss that one too, and it moves to the end again: the two versions take turns until one is right. Answers stay in this browser.
-// A: question -> the option picked. late: question -> when it was last missed. tries: question -> how often it was missed. round: chapter -> how often its quiz was started over
-let A=store.get().quiz||{},late=store.get().late||{},tries=store.get().tries||{},round=store.get().round||{},row=[];
-const good=x=>A[x.k]===x.right,fresh=x=>A[x.k]==null,solved=x=>good(x)||!!x.alt&&good(x.alt),missed=x=>!fresh(x)&&!solved(x),save=()=>store.set({quiz:A,late,tries,round});
+// Miss that one too, and it moves to the end again: the two versions take turns until one is right.
+// A: question -> the option picked. told: question -> when it was last answered. late: question -> when it was last missed. tries: question -> how often it was missed. round: chapter -> how often its quiz was started over. since: when that was
+let A,told,late,tries,round,since,row=[];const recall=(s=store.get())=>{A=s.quiz||{};told=s.told||{};late=s.late||{};tries=s.tries||{};round=s.round||{};since=s.since||{}};recall();
+const good=x=>A[x.k]===x.right,fresh=x=>A[x.k]==null,solved=x=>good(x)||!!x.alt&&good(x.alt),missed=x=>!fresh(x)&&!solved(x),save=()=>store.set({quiz:A,told,late,tries,round,since});
 const line=L=>[...L].sort((x,y)=>(late[x.k]||0)-(late[y.k]||0));
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SIGN={ok:['M3 8.6l3.4 3.4L13 4.6','Right'],no:['M4 4l8 8M12 4l-8 8','Wrong']};
@@ -186,14 +191,16 @@ const at=(c,t)=>{if(c!==cur){location.hash=`chapter-${c.n}`;show(c.n,t);v.play()
 const next=()=>{const k=D[D.indexOf(cur)+1];location.hash=`chapter-${k.n}`;show(k.n,0);v.play().catch(()=>{});scrollTo({top:0})};
 // the keys of a quiz: as few rows as there's room for, all about equally long
 const rows=()=>{const K=$('#qkeys'),n=K.children.length,k=innerWidth>620?45:41;if(n&&K.clientWidth)K.style.setProperty('--n',Math.ceil(n/Math.ceil(n/Math.floor((K.clientWidth+9)/k))))};addEventListener('resize',rows);
+let heads=null; // draws the keys of the quiz again
+const begin=()=>{const L=cur.quiz,R=line(L),q=R.find(fresh)||R.find(missed);quiz(q?L.indexOf(q):L.length)}; // the first question that's open
 function quiz(i,focus){
   const L=cur.quiz,n=cur.n,N=L.length,q=L[i],box=el('div',null,q?'qbody':'end');row=line(L);
-  const over=()=>{for(const x of L){for(const o of[A,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;save();review.plan();quiz(0,true)};
+  const over=()=>{for(const x of L){for(const o of[A,told,late,tries])delete o[x.k];if(x.alt)delete A[x.alt.k]}round[n]=(round[n]||0)+1;since[n]=Date.now();save();review.plan();quiz(0,true)};
   const keys=()=>{const K=$('#qkeys'),was=new Map([...K.children].map(e=>[e.dataset.k,[e.offsetLeft,e.offsetTop]])),r=L.filter(solved).length,m=L.filter(missed).length;
     $('#qsum').textContent=r===N?`${N} questions, all right`:r||m?`${r} of ${N} right${m?`, ${m} to try again`:''}`:`${N} questions about this video`+(L.some(x=>x.hard)?`, the last ${L.filter(x=>x.hard).length} are very advanced`:'');
     K.replaceChildren(...row.map(x=>{const j=L.indexOf(x),li=el('li'),k=solved(x)?'ok':missed(x)?'no':'',b=btn(j+1,(x.hard?'hard ':'')+k,()=>quiz(j));li.dataset.k=x.k;b.setAttribute('aria-label',`Question ${j+1}${x.hard?', very advanced':''}`);if(x.hard)b.title='Very advanced';if(j===i)b.setAttribute('aria-current','true');if(k)b.append(sign(k));li.append(b);return li}));rows();
     if(!calm())for(const e of K.children){const p=was.get(e.dataset.k);if(!p)continue;const x=p[0]-e.offsetLeft,y=p[1]-e.offsetTop;if(!x&&!y)continue;const far=e.dataset.k===q?.k;if(far)e.style.zIndex=1;
-      e.animate([{transform:`translate(${x}px,${y}px)`},...far?[{transform:`translate(${x/2}px,${y/2-30}px) scale(1.18)`}]:[],{transform:'none'}],{duration:far?620:420,easing:far?'ease-in-out':'cubic-bezier(.3,1.2,.5,1)'})}};
+      e.animate([{transform:`translate(${x}px,${y}px)`},...far?[{transform:`translate(${x/2}px,${y/2-30}px) scale(1.18)`}]:[],{transform:'none'}],{duration:far?620:420,easing:far?'ease-in-out':'cubic-bezier(.3,1.2,.5,1)'})}};heads=()=>{row=line(L);keys()};
   if(q){
     const again=missed(q),m=again?tries[q.k]||1:0,z=q.alt&&(again?m%2:!good(q)&&good(q.alt))?q.alt:q,O=z.opts.map((_,j)=>j); // m: how often it was missed so far. z: the version on show. O: the order of its options
     if(again&&A[z.k]!=null||round[n])do O.sort(()=>Math.random()-.5);while(z.opts.length>1&&O.indexOf(z.right)===z.right);
@@ -201,8 +208,8 @@ function quiz(i,focus){
     if(sec)from.append(el('span',sec));if(q.hard)from.append(el('b','Very advanced','hard'));if(again)from.append(el('b',m>1?'Another chance':'Second chance'),el('span','If you miss it, it comes back at the end.'));
     if(sec||again||q.hard)ask.append(from);ask.append(p);if(z.code)ask.append(paint(z.code));say.setAttribute('role','status');
     let shut=false;const later=(f,ms)=>setTimeout(()=>{if(box.isConnected)f()},ms);
-    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;if(!ok){late[q.k]=Date.now();tries[q.k]=m+1}save();if(ok)review.plan();reveal(j,true);
-      if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok)later(()=>{row=line(L);keys()},700)});
+    const B=O.map((j,at)=>{const b=btn(null,'',e=>{if(shut)return;A[z.k]=j;const ok=j===z.right;told[q.k]=Date.now();if(!ok){late[q.k]=told[q.k];tries[q.k]=m+1}save();if(ok)review.plan();reveal(j,true);
+      if(L.every(solved)){const r=b.getBoundingClientRect();later(()=>win(e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2),650)}else if(!ok)later(heads,700)});
       b.append(el('i','ABCD'[at]),rich(el('span'),z.opts[j]));return b});
     const reveal=(pick,now)=>{shut=true;keys();const ok=pick===z.right;B.forEach((b,at)=>{const j=O[at],k=j===z.right?'ok':j===pick?'no':'';b.className=k||'rest';b.tabIndex=-1;b.setAttribute('aria-disabled','true');if(k)b.firstChild.replaceChildren(sign(k))});
       const R=line(L),at=row.indexOf(q),t=[...row.slice(at+1),...row.slice(0,at)].find(fresh)||[...R.slice(R.indexOf(q)+1),...R].find(x=>!solved(x)),w=el('div',null,'why'),g=el('div',null,'qgo');
@@ -258,16 +265,29 @@ const talk=explain.link(()=>{if(!cur)return location.href;const{i,u,of}=here(mom
     if(on?.i===i){const L=PANELS(on.X.items,u);return WORDS({n:cur.n,title:cur.title,head:s.sc.head,ask:ABOUT(L,s.sc.head||cur.title),text:L.map(x=>x.text).join('\n\n'),said:cur.lines.filter(l=>l[3]===i).map(l=>l[2]).join(' ')})}}
   return explain.picture(cur.n,i,u,of,size&&size.W<size.H&&size.H)});
 talk.title=`Opens Google in a new tab, with ${SAFARI?'the code in the video':'a picture of the video as it stands'}`;talk.addEventListener('click',()=>v.pause());$('#next').before(talk);
-const way=WAY({el,btn,sign,store,calm,clock,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),video:v,time:()=>v.readyState?v.currentTime:want,go:(t,play)=>go(t,play),at,show:(n,t)=>show(n,t),place:()=>place(),hush:()=>v.pause(),leave:async()=>{if(!full())return;await fill(false);await new Promise(ok=>setTimeout(ok,120))}});
+const way=WAY({el,btn,sign,store,calm,clock,solved,chapters:()=>D,cur:()=>cur,parts:()=>parts,next:()=>next(),video:v,time:()=>v.readyState?v.currentTime:want,go:(t,play)=>go(t,play),at,show:(n,t)=>show(n,t),place:()=>place(),hush:()=>v.pause(),leave:async()=>{if(!full())return;await fill(false);for(let i=0,y;i<9;i++){await new Promise(ok=>setTimeout(ok,60));const t=scrollY+$('#quiz').getBoundingClientRect().top;if(t===y&&!full())return;y=t}}});
 const find=FIND({el,btn,clock,at,chapters:()=>D});
 const review=REVIEW({el,btn,rich,paint,sign,icon,store,calm,clock,solved,explain,lid:way.lid,follow,first:good,missed:q=>late[q.k],chapters:()=>D,watch:way.key});
 const errors=ERRORS({el,btn,rich,store,clock,calm,win,explain,part:way.part,chapters:()=>D,lab:()=>lab});
-const lab=LAB({el,btn,soft,rich,sign,RUST,store,calm,win,explain,errors,watch:way.key,bring,lid:way.lid,on:way.on,cur:()=>cur});
+const lab=LAB({el,btn,soft,rich,sign,RUST,store,calm,win,explain,errors,watch:way.key,bring,lid:way.lid,on:way.on,cur:()=>cur,typed:()=>sync.typed()});
+// Something came in: from another device, with a link, or from another tab. It's on the page at once, but never under somebody's hands. was: the store before that.
+// all: draw everything again, and go to where somebody was last. A page that nobody has touched since it was opened does that, too, and so it follows the other device
+let begun=false,asked=false;const used=new Set();for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,()=>{begun=true},{capture:true,passive:true});
+for(const id of['quiz','run','fix'])for(const e of['pointerdown','keydown','input'])$('#'+id).addEventListener(e,()=>used.add(id),true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)used.clear()});
+const renew=(was,{all,codes})=>{
+  const s=store.get(),c=D.find(c=>c.n===s.last),go_=all||!begun&&!asked;recall(s);way.load();review.load();errors.paint();if(!cur)return;
+  if(go_&&c&&c!==cur)return show(c.n);if(all)used.clear();
+  const news=L=>L.some(q=>[q,q.alt].some(z=>z&&was.quiz?.[z.k]!==A[z.k])||was.tries?.[q.k]!==tries[q.k]);if(cur.quiz.length&&news(cur.quiz))used.has('quiz')?heads():begin();lab.renew(was,{codes},k=>!used.has(k));
+  if(!c||!v.paused||was.last===s.last&&was.at?.[c.n]===s.at?.[c.n])return;const t=resume(c),far=c!==cur||Math.abs(t-(v.readyState?v.currentTime:want))>20;if(!far)return;
+  if(go_){said=t;return go(t,false)} // or else a key leads there
+  const b=$('#there');b.textContent=c===cur?`Go on at ${clock(t)}, as on your other device`:`Go on with chapter ${c.n}, as on your other device`;b.hidden=c===cur&&!t;b.onclick=()=>{b.hidden=true;if(t)return at(c,t);location.hash=`chapter-${c.n}`;scrollTo({top:0})}};
+const sync=SYNC({el,btn,store,renew,video:v,safari:SAFARI,chapters:()=>D,hush:()=>v.pause(),look:()=>glide(shell)});
 const tick=force=>{if(!cur)return;const t=v.readyState?v.currentTime:want;let i=0;cur.marks.forEach((m,k)=>{if(t>=m[0])i=k});
   const B=[...document.querySelectorAll('#marks button')];if(force||!B[i]?.hasAttribute('aria-current')){B.forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));const m=$('#marks'),b=B[i];if(b)m.scrollTop+=b.getBoundingClientRect().top-m.getBoundingClientRect().top-m.clientHeight/3;$('#parts small').textContent=`Part ${i+1} of ${B.length}`;$('#parts b').textContent=i?cur.marks[i][1]:'Start'}
   if(!v.paused&&t>(cur.marks[i][0]+(cur.marks[i+1]?.[0]??cur.dur))/2)way.saw(cur,i);
   way.pass(t);seekbar(t);talk.aim();if($('.wrap>details').open)for(const[l,x]of spans)x.classList.toggle('now',!v.paused&&t>=l[0]&&t<l[1]+.2);
-  if(Math.abs(t-said)>4&&!way.away()){said=t;const s=store.get();store.set({last:cur.n,at:{...s.at,[cur.n]:Math.round(t*100)/100},when:{...s.when,[cur.n]:Date.now()}})}};
+  if(Math.abs(t-said)>4&&!way.away()){said=t;const s=store.get(),now=Date.now();store.set({last:cur.n,came:now,at:{...s.at,[cur.n]:Math.round(t*100)/100},when:{...s.when,[cur.n]:now}})}};
 async function whole(c){ // the server can't jump inside this file: load all of it, then jump
   if(c.busy)return;c.busy=true;const wait=$('#wait');wait.hidden=false;try{const r=await fetch(source(c));if(!r.ok)throw 0;const size=+r.headers.get('content-length')||0,parts=[];let n=0;for(const rd=r.body.getReader();;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(c!==cur)return;wait.textContent=`Loading ${Math.round(n/1e6)}${size?` of ${Math.round(size/1e6)}`:''} MB`}
     if(c===cur){const play=soon||!v.paused;soon=false;want=want||v.currentTime;v.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));if(play)v.play().catch(()=>{});wait.hidden=true}}catch{if(c===cur)failed()}finally{c.busy=false}}
@@ -276,7 +296,7 @@ v.addEventListener('error',()=>{if(cur&&v.src.startsWith('http'))whole(cur);else
 v.addEventListener('loadedmetadata',()=>{if(cur&&v.src.startsWith('http')&&(!v.seekable.length||v.seekable.end(0)<cur.dur-5))return whole(cur);if(want)v.currentTime=want;want=0});v.addEventListener('timeupdate',()=>tick());v.addEventListener('seeked',()=>tick());
 // The buttons do what Space and the arrow keys do. While the whole file is still loading, a press on play counts for later
 const hand=()=>{const on=soon||!v.paused;for(const b of document.querySelectorAll('[data-do=play]')){b.toggleAttribute('data-on',on);b.setAttribute('aria-label',on?'Pause':'Play')}if(on)shell.setAttribute('data-begun','')};
-for(const e of['play','pause','ended','emptied'])v.addEventListener(e,hand);v.addEventListener('ended',()=>way.over(true));for(const e of['play','emptied'])v.addEventListener(e,()=>way.over(false));v.addEventListener('seeking',way.moved);
+for(const e of['play','pause','ended','emptied'])v.addEventListener(e,hand);v.addEventListener('ended',()=>way.over(true));for(const e of['play','emptied'])v.addEventListener(e,()=>way.over(false));v.addEventListener('play',()=>{$('#there').hidden=true});v.addEventListener('seeking',way.moved);
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{if(cur)({back:()=>leap(-10),play:press,ahead:()=>leap(10)})[b.dataset.do]()};
 $('#cc').onclick=()=>{caps(!cc);store.set({cc})};
 $('#speed').onchange=e=>{v.playbackRate=v.defaultPlaybackRate=+e.target.value;store.set({speed:e.target.value})};
@@ -288,7 +308,7 @@ const answer=k=>{const b=[...document.querySelectorAll('.qbody .opts')].find(e=>
 const KEYS={' ':'play',ArrowLeft:-10,ArrowRight:10,f:'full',F:'full',t:'wide',T:'wide'};
 let tabbed=false,held=false,leapt=0;
 addEventListener('pointerdown',()=>{tabbed=false},true);
-addEventListener('keydown',e=>{if(party){party.end();if(!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopImmediatePropagation()}return}if(find.isOpen())return;if(e.key==='Tab')tabbed=true;
+addEventListener('keydown',e=>{if(party){party.end();if(!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopImmediatePropagation()}return}if(find.isOpen()||sync.isOpen())return;if(e.key==='Tab')tabbed=true;
   if(cur&&!full()&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('textarea,select,input:not([type=range])')){
     if(e.key==='/'){e.preventDefault();return find.open()}
     if(/^[a-d]$/i.test(e.key)&&!e.repeat&&answer('abcd'.indexOf(e.key.toLowerCase())))return e.preventDefault()}
@@ -352,14 +372,15 @@ for(const e of['play','playing','pause','seeking','seeked','loadedmetadata','end
 v.addEventListener('waiting',()=>shell.setAttribute('data-busy',''));for(const e of['playing','pause','seeked','canplay','emptied','error'])v.addEventListener(e,()=>shell.removeAttribute('data-busy'));
 addEventListener('resize',place);
 v.addEventListener('webkitbeginfullscreen',()=>{if(cur?.src&&!shell.classList.contains('plain'))film_(cur)}); // where a phone plays films only in its own player, that player gets the finished film
-const route=()=>{if(['#review','#errors'].includes(location.hash)){if(!cur)show(store.get().last??D[0].n);if(!cur)show(D[0].n);return location.hash==='#review'?review.early():Promise.all([errors.ready,parts]).then(()=>errors.show())}
+const route=()=>{if(location.hash.startsWith('#progress=')){const s=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch{}if(!cur)show(store.get().last??D[0].n);if(!cur)show(D[0].n);return sync.take(s)}
+  if(['#review','#errors'].includes(location.hash)){if(!cur)show(store.get().last??D[0].n);if(!cur)show(D[0].n);return location.hash==='#review'?review.early():Promise.all([errors.ready,parts]).then(()=>errors.show())}
   const m=/^#chapter-(\d+)(?:\/(fix|run)-(\d+)(?:\/([\w-]+))?)?$/.exec(location.hash),was=cur;if(m?.[2]){lab.open(m[2],+m[3],m[4]);try{history.replaceState(null,'',`#chapter-${m[1]}`)}catch{}}
   show(m?+m[1]:store.get().last??D[0].n);if(m?.[2]&&cur&&was===cur)lab.show(cur);if(m&&!cur)show(D[0].n)};
 const ro=new ResizeObserver(place);ro.observe(film);ro.observe(shell.parentNode);
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;const s=store.get();for(const c of D)for(const q of c.quiz||[])if(missed(q)&&!late[q.k])late[q.k]=1;if(s.speed)$('#speed').value=s.speed;if(s.cc)caps(true);
-  const min=Math.round(D.reduce((a,c)=>a+c.dur,0)/60);$('#intro').append(` ${Math.floor(min/60)} hour${min<120?'':'s'} and ${min%60} minutes.`);
+  const min=Math.round(D.reduce((a,c)=>a+c.dur,0)/60);$('#intro').append(` ${Math.floor(min/60)} h ${min%60} min.`);
   for(const a of document.querySelectorAll('nav a[data-n]')){const c=D.find(c=>c.n===+a.dataset.n);if(c)a.querySelector('span').textContent=c.short;else a.remove()}
-  way.start();review.start();route();addEventListener('hashchange',route)}).catch(()=>{$('#intro').textContent='The list of videos didn’t load. Reload the page to try again.'});
+  way.start();review.start();asked=/^#(chapter|review|errors)/.test(location.hash);sync.start();route();addEventListener('hashchange',()=>{route();if(cur&&!way.away()&&store.get().last!==cur.n)store.set({last:cur.n,came:Date.now()})})}).catch(()=>{$('#intro').textContent='The list of videos didn’t load. Reload the page to try again.'});
 }
 </script>
 </body>

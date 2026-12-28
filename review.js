@@ -1,10 +1,11 @@
 'use strict';
 // Questions that you've got right in a quiz come back after some days, a few at a time, above the video. The page calls REVIEW with its helpers.
-// In the store, review holds: question -> [the day when it's due, how often it was right in a row, the version that was asked last (0: the first one, 1: the second one)].
+// In the store, review holds: question -> [the day when it's due, how often it was right in a row, the version that was asked last (0: the first one, 1: the second one, null: it didn't come up yet), when that was].
 // today holds what this day brings: {day, list: the questions, got: question -> 1 or 0, off: not today}. A miss in here never changes the quiz
+const REVIEW_STEPS = [2, 7, 21, 60, 180]; // days until it comes back
 const REVIEW = h => {
   const { el, btn, rich, paint, sign, store, calm } = h, box = document.querySelector('#review');
-  const STEPS = [2, 7, 21, 60, 180], MANY = 5; // days until it comes back, and how many questions a day
+  const STEPS = REVIEW_STEPS, MANY = 5; // how many questions a day
   const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); // the day on the clock of the reader
   const all = () => h.chapters().flatMap(c => c.quiz.map(q => [c, q])), find = k => all().find(([, q]) => q.k === k);
   let R = {}, T = {}, open = false;
@@ -12,7 +13,7 @@ const REVIEW = h => {
   // each question that's solved gets a day. Starting a quiz over takes its questions out again
   const plan = () => {
     const was = JSON.stringify(R), next = {};
-    for (const [, q] of all()) if (h.solved(q)) next[q.k] = R[q.k] || [day() + STEPS[0], 0];
+    for (const [, q] of all()) if (h.solved(q)) next[q.k] = R[q.k] || [day() + STEPS[0], 0, null, Date.now()];
     R = next; if (JSON.stringify(R) !== was) keep();
   };
   // what's due, at most two from the same chapter if there's enough. The ones that were missed before come first. early: whatever comes next, due or not
@@ -48,7 +49,7 @@ const REVIEW = h => {
     let shut = false; const B = O.map((j, at) => {
       const e = btn(null, '', () => {
         if (shut) return; shut = true; const ok = j === z.right, step = ok ? r[1] + 1 : 0, days = ok ? STEPS[Math.min(step, STEPS.length - 1)] : 1;
-        R[k] = [day() + days, step, second ? 1 : 0]; T.got[k] = ok ? 1 : 0; keep(); box.firstChild.replaceWith(head(k, count()));
+        R[k] = [day() + days, step, second ? 1 : 0, Date.now()]; T.got[k] = ok ? 1 : 0; keep(); box.firstChild.replaceWith(head(k, count()));
         B.forEach((x, n) => { const v = O[n], s = v === z.right ? 'ok' : v === j ? 'no' : ''; x.className = s || 'rest'; x.tabIndex = -1; x.setAttribute('aria-disabled', 'true'); if (s) x.firstChild.replaceChildren(sign(s)) });
         const w = el('div', null, 'why'), g = el('div', null, 'qgo'), more = left().length;
         w.append(el('b', ok ? 'That’s right.' : 'Not quite.'), rich(el('p'), z.why), el('p', `It comes back ${when(days)}.`, 'back')); say.append(w);
@@ -69,6 +70,12 @@ const REVIEW = h => {
   // a review right now, whatever the calendar says
   const early = () => { if (open) return; if (!left().length) { T = { day: day(), list: pick(true), got: {} }; keep() } ask(true) };
   const start = () => { const s = store.get(); R = s.review || {}; T = s.today || {}; plan(); show() };
+  // something came in from another device. As long as nothing was answered today, the day starts with the questions that are due now
+  const load = () => {
+    const s = store.get(); R = s.review || {}; T = s.today || {}; plan();
+    if (!open && T.day === day() && !Object.keys(T.got || {}).length) { const L = pick(); if (L.join() !== T.list.join()) { T = { ...T, list: L }; keep() } }
+    if (open && !T.list) T = { day: day(), list: [], got: {} }; show();
+  };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !open && h.chapters().length) show() });
-  return { start, plan, early };
+  return { start, plan, early, load };
 };

@@ -45,6 +45,8 @@ const WAY = h => {
     paint();
   };
 
+  const load = () => { seen = store.get().seen || {}; paint() }; // something came in from another device
+
   // ---------- the bar at the top. lid: how much of the page it covers
   const lid = () => bar.offsetHeight + parseFloat(getComputedStyle(bar).top || 0);
   const glide = e => e.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
@@ -114,5 +116,5 @@ const WAY = h => {
     $('#turn').replaceChildren(...[D[i - 1] && key(D[i - 1], 'Previous chapter', ''), D[i + 1] && key(D[i + 1], 'Next chapter', 'to')].filter(Boolean));
   };
   const show = c => { if (trip && trip.c !== c) { trip = null; offer() } $('#here>b').textContent = c.n; over(false); turn(c); paint(); soon() };
-  return { start, show, paint, saw, on, to, lid, soon, part, key, pass, over, away: () => !!trip && !trip.free, moved: () => { if (!trip || Math.abs(video.currentTime - trip.b) > .01) over(false) } };
+  return { start, load, show, paint, saw, on, to, lid, soon, part, key, pass, over, away: () => !!trip && !trip.free, moved: () => { if (!trip || Math.abs(video.currentTime - trip.b) > .01) over(false) } };
 };

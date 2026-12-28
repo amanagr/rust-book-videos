@@ -1,5 +1,5 @@
 // lab.js : the parts of the page where people work with code. LAB(h) gets the page's helpers and returns {show(chapter), open(kind, number, code)}.
-// The exercises of a chapter lie in lab/chNN.json, made by lab.mjs. Typed code and results stay in this browser.
+// The exercises of a chapter lie in lab/chNN.json, made by lab.mjs. Typed code and results are kept in this browser, and sync.js takes them to the person’s other devices.
 
 // The same key for two versions of a program that differ only in spaces, line breaks and comments. Comments with /// or //! count, because they're documentation. lab.mjs uses this function, too
 const LAB_KEY = code => {
@@ -18,6 +18,9 @@ const LAB_TESTS = out => {
   return { out: text, passed: n.reduce((a, m) => a + +m[1], 0), failed: n.reduce((a, m) => a + +m[2], 0) };
 };
 
+// spaces, line breaks, quotes and capitals don't count in what somebody types as a prediction
+const LAB_LOOSE = s => s.normalize('NFKC').replace(/["'`“”‘’„«»]/g, '').replace(/\s+/g, ' ').replace(/ ?([,;:(){}[\]<>|=]) ?/g, '$1').trim().toLowerCase();
+
 const LAB = h => {
   const { el, btn, rich, sign, RUST, store } = h;
   // The public page may send code to the Rust Playground, which compiles it. A page inside Claude may not: there, the answers come from lab/chNN.known.json
@@ -28,7 +31,7 @@ const LAB = h => {
   const typed = { // what people typed, by exercise
     all: () => { try { return JSON.parse(localStorage.getItem('rust-book-code')) || {} } catch { return {} } },
     get: k => typed.all()[k],
-    set: (k, s) => { const o = typed.all(); if (s == null) delete o[k]; else o[k] = s; try { localStorage.setItem('rust-book-code', JSON.stringify(o)) } catch { } },
+    set: (k, s) => { const o = typed.all(); if (s == null) delete o[k]; else o[k] = s; try { localStorage.setItem('rust-book-code', JSON.stringify(o)); localStorage.setItem('rust-book-wrote', JSON.stringify({ ...JSON.parse(localStorage.getItem('rust-book-wrote')), [k]: Date.now() })) } catch { } h.typed() }, // and when they did
   };
 
   // ---------- code in colours, as rows with numbers. Long lines wrap
@@ -248,16 +251,14 @@ const LAB = h => {
     FIX.querySelector('.box').replaceChildren(box); if (focus) { top(FIX); later(() => p.focus({ preventScroll: true })) }
     if (given != null) { typed.set(x.k, given); go() }
   }
-  let fixKeys = null;
+  let fixKeys = null, runKeys = null;
 
   // ---------- Predict, then run: say what a program does, and then see what Rust says. What it says was recorded by lab.mjs
   const RUN = document.querySelector('#run');
-  const guesses = () => store.get().guess || {}, keep = (k, g) => { const o = { ...guesses() }; if (g) o[k] = g; else delete o[k]; store.set({ guess: o }) };
-  // spaces, line breaks, quotes and capitals don't count in what somebody types
-  const loose = s => s.normalize('NFKC').replace(/["'`“”‘’„«»]/g, '').replace(/\s+/g, ' ').replace(/ ?([,;:(){}[\]<>|=]) ?/g, '$1').trim().toLowerCase();
+  const guesses = () => store.get().guess || {}, keep = (k, g) => { const o = { ...guesses() }; if (g) o[k] = g; else delete o[k]; store.set({ guess: o, ...(!g && { undone: { ...store.get().undone, [k]: Date.now() } }) }) };
   const really = x => x.kind === 'exit' ? 'prints' : x.kind;
-  // ok: right. half: right, but it's another line. no: something else happens
-  const judge = (x, g) => { const k = really(x); if (g.say !== k) return 'no'; if (k === 'prints') return loose(g.text) === loose(x.out) ? 'ok' : 'no'; return (k === 'compile' || k === 'fails' && x.n > 1) && !x.lines.includes(g.line) ? 'half' : 'ok' };
+  // ok: right. half: right, but it's another line. no: something else happens. What somebody predicted on another device may have come with a link, which has only the sum of the text
+  const judge = (x, g) => { const k = really(x); if (g.say !== k) return 'no'; if (k === 'prints') return (g.text == null ? g.sum === SYNC_SUM(x.out) : LAB_LOOSE(g.text) === LAB_LOOSE(x.out)) ? 'ok' : 'no'; return (k === 'compile' || k === 'fails' && x.n > 1) && !x.lines.includes(g.line) ? 'half' : 'ok' };
 
   function predict(i, focus) {
     const { c, data } = lab, L = data.run, x = L[i], N = L.length, k = really(x), many = x.n > 1, box = el('div', null, 'fbody'), said_ = y => guesses()[y.k], state = y => said_(y) && (judge(y, said_(y)) === 'no' ? 'no' : 'ok');
@@ -305,7 +306,7 @@ const LAB = h => {
         : v === 'ok' ? 'Right, that one fails.' : v === 'half' ? 'Right, one of them fails. But it’s another one:' : g.say === 'compile' ? 'It does compile, but a test fails:' : 'No, there’s one that fails:';
       title.textContent = text; if (v !== 'no') title.prepend(sign('ok')); out.append(title);
       const show = (name, s) => { const d = el('div', null, 'printed'); d.append(el('p', name, 'tag'), el('pre', s.replace(/\s+$/, '') || 'nothing')); return d };
-      if (k === 'prints' && g.say === 'prints' && v === 'no') { const two = el('div', null, 'two'); two.append(show('You said', g.text), show('It prints', x.out)); out.append(two) } else if (k === 'prints') out.append(show('It prints', x.out));
+      if (k === 'prints' && g.say === 'prints' && v === 'no' && g.text != null) { const two = el('div', null, 'two'); two.append(show('You said', g.text), show('It prints', x.out)); out.append(two) } else if (k === 'prints') out.append(show('It prints', x.out));
       if (x.kind === 'exit') out.append(el('p', `And it ends with the exit code ${x.code_ ?? 1}.`));
       if (k === 'compile' || k === 'panic') out.append(said(x.text)); if (k === 'panic' && x.out?.trim()) out.append(show('Before that, it printed', x.out)); if (x.tests && k !== 'compile') out.append(show('The tests', x.out));
       out.append(rich(el('p', null, 'whyfix'), x.why)); if (now) out.append(now); if (k === 'compile' && v === 'no') out.append(h.errors.known(x.text, x.k));
@@ -320,21 +321,28 @@ const LAB = h => {
     };
 
     const topRow = el('div', null, 'ftop'); topRow.append(ask); box.append(topRow, left, right);
-    if (said_(x)) reveal(); else choose(); RUN.querySelector('.box').replaceChildren(box); if (focus) { top(RUN); later(() => p.focus({ preventScroll: true })) }
+    runKeys = keys; if (said_(x)) reveal(); else choose(); RUN.querySelector('.box').replaceChildren(box); if (focus) { top(RUN); later(() => p.focus({ preventScroll: true })) }
   }
 
   // ---------- a chapter comes on show
   const loads = {}, load = c => loads[c.n] ||= fetch(`lab/${c.id}.json`).then(r => { if (!r.ok) throw 0; return r.json() }).catch(e => { delete loads[c.n]; throw e });
   let want = null; // an exercise that the address asks for
+  const open1 = { fix: L => Math.max(0, L.findIndex(x => !fixed()[x.k])), run: L => Math.max(0, L.findIndex(x => !guesses()[x.k])) }; // the first one that's open
   async function show(c) {
     lab = null; FIX.hidden = RUN.hidden = true; if (!c.lab) return;
     try {
       const data = await load(c); if (h.cur() !== c) return; lab = { c, data }; const w = want; want = null;
-      if (data.fix?.length) { const is = x => fixed()[x.k], i = w?.kind === 'fix' ? w.i : Math.max(0, data.fix.findIndex(x => !is(x))); FIX.hidden = false; fix(Math.min(i, data.fix.length - 1), false, w?.kind === 'fix' ? w.code : undefined); if (w?.kind === 'fix') FIX.scrollIntoView({ block: 'start' }) }
-      if (data.run?.length) { const i = w?.kind === 'run' ? w.i : Math.max(0, data.run.findIndex(x => !guesses()[x.k])); RUN.hidden = false; predict(Math.min(i, data.run.length - 1), false); if (w?.kind === 'run') RUN.scrollIntoView({ block: 'start' }) }
+      if (data.fix?.length) { const i = w?.kind === 'fix' ? w.i : open1.fix(data.fix); FIX.hidden = false; fix(Math.min(i, data.fix.length - 1), false, w?.kind === 'fix' ? w.code : undefined); if (w?.kind === 'fix') FIX.scrollIntoView({ block: 'start' }) }
+      if (data.run?.length) { const i = w?.kind === 'run' ? w.i : open1.run(data.run); RUN.hidden = false; predict(Math.min(i, data.run.length - 1), false); if (w?.kind === 'run') RUN.scrollIntoView({ block: 'start' }) }
     } catch (e) { if (e) console.error(e) }
   }
+  // Something came in from another device. was: the store before that, codes: programs whose code is new, free(kind): is nobody at work there? Then it goes on to the next open one, or else only its keys change
+  const renew = (was, { codes }, free) => {
+    if (!lab) return; const { fix: F, run: R } = lab.data, s = store.get(), news = (L, f) => L?.some(x => !s[f]?.[x.k] !== !was[f]?.[x.k] || f === 'guess' && s[f]?.[x.k]?.at !== was[f]?.[x.k]?.at);
+    if (F?.length && (news(F, 'fixed') || F.some(x => codes?.has(x.k)))) if (free('fix')) fix(open1.fix(F)); else fixKeys?.();
+    if (R?.length && news(R, 'guess')) if (free('run')) predict(open1.run(R)); else runKeys?.();
+  };
   // the address #chapter-4/fix-2/CODE opens an exercise with that code in the editor
   const open = (kind, n, code) => { let s; try { s = code ? un64(code) : undefined } catch { } want = { kind, i: n - 1, code: s } };
-  return { show, open, listing, changed, said };
+  return { show, open, renew, listing, changed, said };
 };
